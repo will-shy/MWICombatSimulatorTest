@@ -34,6 +34,57 @@
         body.dark-mode #noRngRevenueTable {
             color: #f0f0f0;
         }
+
+        #allZonesData {
+            width: 100%;
+            table-layout: auto; 
+        }
+
+        #allZonesData th, #allZonesData td {
+            min-width: 90px; 
+            padding: 8px;
+            border: 1px solid #ddd; 
+        }
+
+        .modal-body {
+            overflow-x: auto;
+        }
+
+        #allZonesData th {
+        cursor: pointer; 
+        position: relative;
+        padding: 10px;
+        background-color: #f8f9fa; 
+        }
+
+        #allZonesData th:not(:first-child) {
+            cursor: pointer; 
+        }
+
+        #allZonesData th:not(:first-child):hover {
+            background-color: #e9ecef; 
+            color: #000; 
+        }
+
+        .sort-asc::after {
+            content: '▲'; 
+            margin-left: 5px;
+        }
+
+        .sort-desc::after {
+            content: '▼'; 
+            margin-left: 5px;
+        }
+
+        body.dark-mode #allZonesData th,
+        body.dark-mode #allZonesData td {
+            border: 1px solid #555; 
+            padding: 8px; 
+        }
+
+        body.dark-mode #allZonesData th {
+            background-color: #444; 
+        }
     </style>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -537,28 +588,10 @@
                         </div>
                         <!-- #endregion-->
                         <!-- #region Simulation Controls -->
-                        <div class="row mb-3">
-                            <b>Controls</b>
-                        </div>
-                        <div class="row mb-2">
-                            <label for="selectZone" class="col-md-3 col-form-label">Zone</label>
-                            <div class="col-md">
-                                <select id="selectZone" class="form-select"></select>
-                            </div>
-                        </div>
-                        <div class="row mb-2">
-                            <label for="inputSimulationTime" class="col-md-3 col-form-label">Duration</label>
-                            <div class="col-md">
-                                <div class="input-group">
-                                    <input type="number" id="inputSimulationTime" class="form-control" value="100"
-                                        min="1" max="2500" required />
-                                    <span class="input-group-text">hours</span>
-                                </div>
-                            </div>
-                        </div>
                         <div class="row mb-2 pt-3">
                             <div class="col-md-auto">
-                                <button id="buttonStartSimulation" class="btn btn-primary" type="button">
+                                <button id="buttonSimulationSetup" class="btn btn-primary" type="button"
+                                data-bs-toggle="modal" data-bs-target="#startSimulationModal">
                                     Start Simulation
                                 </button>
                             </div>
@@ -588,6 +621,14 @@
                                     <input type="checkbox" id="darkModeToggle">
                                     <span class="slider round"></span>
                                 </label>
+                            </div>
+                        </div>
+                        <div class="row mb-2 pt-3">
+                            <div class="col align-self-center">
+                                <button id="buttonShowAllSimData" class="btn btn-primary" type="button"
+                                    data-bs-toggle="modal" data-bs-target="#allSimsModal" style="display: none;">
+                                    All Zones Data
+                                </button>
                             </div>
                         </div>
                         <!-- #endregion -->
@@ -1438,6 +1479,92 @@
         </div>
         <!-- #endregion -->
     </div>
+    <div class="modal" id="startSimulationModal" tabindex="-1">
+        <!-- #region Start Simulation Modal -->
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Simulation Settings</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="container-fluid">
+                        <div id="simulationSettings"></div>
+                        <div class="row">
+                            <label for="selectZone" class="col-md-3 col-form-label">Zone</label>
+                            <div class="col-md">
+                                <select id="selectZone" class="form-select">
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <label for="inputSimulationTime" class="col-md-3 col-form-label">Duration</label>
+                            <div class="col-md">
+                                <div class="input-group">
+                                    <input type="number" id="inputSimulationTime" class="form-control" value="100"
+                                        min="1" max="2500" required />
+                                    <span class="input-group-text">hours</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col align-self-center pt-1">
+                            Sim All Zones:
+                            <label class="switch">
+                                <input type="checkbox" id="simAllToggle">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" id="buttonStartSimulation" data-bs-dismiss="modal">Start Simulation</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+        <!-- #endregion -->
+    </div>
+    <div class="modal" id="allSimsModal" tabindex="-1">
+        <!-- #region Start Simulation Modal -->
+        <div class="modal-dialog">
+            <div class="modal-content" style="width: 1100px; margin-left: -300px;">
+                <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <h5 class="modal-title" style="margin: 0;">Simulate All Zones Results</h5>
+                    <div style="display: flex; gap: 10px;">
+                        <button type="button" class="btn btn-primary" id="buttonExportResults" data-bs-dismiss="modal">Export To CSV</button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <table id="allZonesData">
+                        <thead>
+                            <tr>
+                                <th>Zone Name</th>
+                                <th>Encounters</th>
+                                <th>Deaths</th>
+                                <th>Total Experience</th>
+                                <th>Stamina</th>
+                                <th>Intelligence</th>
+                                <th>Attack</th>
+                                <th>Magic</th>
+                                <th>Ranged</th>
+                                <th>Power</th>
+                                <th>Defense</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Data rows will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" id="buttonExportResults" data-bs-dismiss="modal">Export To CSV</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+        <!-- #endregion -->
+    </div>
     <div class="modal" id="errorModal" tabindex="-1">
         <!-- #region Error Modal -->
         <div class="modal-dialog">
@@ -1467,7 +1594,28 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <input type="text" id="inputSet" class="form-control" placeholder="Import set here" enabled />
+                    <!-- Tabs Navigation -->
+                    <ul class="nav nav-tabs" id="myTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <a class="nav-link active" id="group-combat-tab" data-bs-toggle="tab" href="#group-combat" role="tab" aria-controls="group-combat" aria-selected="true">Group Combat</a>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <a class="nav-link" id="solo-tab" data-bs-toggle="tab" href="#solo" role="tab" aria-controls="solo" aria-selected="false">Solo</a>
+                        </li>
+                    </ul>
+                    <!-- Tabs Content -->
+                    <div class="tab-content" id="myTabContent">
+                        <div class="tab-pane fade show active" id="group-combat" role="tabpanel" aria-labelledby="group-combat-tab">
+                            <!-- Group Combat Content -->
+                            <input type="text" id="inputSetGroupCombatplayer1" class="form-control mt-2" placeholder="Player 1 import" />
+                            <input type="text" id="inputSetGroupCombatplayer2" class="form-control mt-2" placeholder="Player 2 import" />
+                            <input type="text" id="inputSetGroupCombatplayer3" class="form-control mt-2" placeholder="Player 3 import" />                            
+                        </div>
+                        <div class="tab-pane fade" id="solo" role="tabpanel" aria-labelledby="solo-tab">
+                            <!-- Solo Content -->
+                            <input type="text" id="inputSetSolo" class="form-control mt-2" placeholder="Import set here for Solo" />
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-primary" id="buttonImportSet">Import</button>
@@ -1477,7 +1625,7 @@
             </div>
         </div>
         <!-- endregion -->
-    </div>
+    </div>    
     <div class="modal" id="patchNotesModal" tabindex="-1">
         <!-- #region Patch Notes Modal -->
         <div class="modal-dialog modal-lg">
@@ -2003,12 +2151,11 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-A3rJD856KowSb7dwlZdYEkO39Gagi7vIsF0jrRAoQmDKKtQBHUuLZ9AsSv4jD4Xa"
         crossorigin="anonymous"></script>
-    <script src="dist/bundle.js" type="module"></script>
+    <script src="bundle.js" type="module"></script>
 </body>
 <footer>
     <div style="text-align: center;">
-        <p>Credit to KuganDev and AmVoidGuy for the original versions<br>
-            <a href="https://mwisim.github.io/test/">Test Server Version</a>
+        <p>Credit to KuganDev, Vlad (mwisim) and AmVoidGuy<br>
         </p>
     </div>
 </footer>
