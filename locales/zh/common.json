@@ -42,6 +42,7 @@
     "noRNGRevenue": "期望收入",
     "dropTotal": "掉落物合计",
     "noRNGDrops": "期望掉落物",
+    "dropDetails": "非随机掉落物",
     "simulationResults": {
         "title": "模拟结果",
         "killPerHour": "每小时击杀数",
@@ -56,6 +57,7 @@
         "Yes": "是",
         "No": "否",
         "ranOutOfManaRatio": "法力值耗尽比例",
+        "manaTriggerHeldCasts": "法力触发器阻止的施法",
         "healthRestoredPerSecond": "每秒恢复的生命值",
         "manaRestoredPerSecond": "每秒恢复的法力值",
         "damageDoneTotal": "总伤害",

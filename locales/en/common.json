@@ -43,6 +43,7 @@
   "noRNGRevenue": "No RNG Revenue",
   "dropTotal": "Drops (Total)",
   "noRNGDrops": "No RNG Drops",
+  "dropDetails": "No RNG Drops",
   "simulationResults": {
     "title": "Simulation Results",
     "killPerHour": "Kills Per Hour",
@@ -57,6 +58,7 @@
     "Yes": "Yes",
     "No": "No",
     "ranOutOfManaRatio": "Mana Run Out Ratio",
+    "manaTriggerHeldCasts": "Casts held by MP triggers",
     "healthRestoredPerSecond": "Health Restored Per Second",
     "manaRestoredPerSecond": "Mana Restored Per Second",
     "damageDoneTotal": "Damage Done (Total)",

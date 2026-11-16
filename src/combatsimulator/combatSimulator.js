@@ -875,7 +875,14 @@ class CombatSimulator extends EventTarget {
         source.abilities
             .filter((ability) => ability != null)
             .forEach((ability) => {
-                if (!usedAbility && !skipNextAbility && ability.shouldTrigger(this.simulationTime, source, target, friendlies, enemies)) {
+                if (usedAbility || skipNextAbility) {
+                    return;
+                }
+                if (!ability.shouldTrigger(this.simulationTime, source, target, friendlies, enemies)) {
+                    if (source.isPlayer && ability.isHeldByManaTrigger(this.simulationTime, source, target, friendlies, enemies)) {
+                        this.simResult.addManaTriggerHeldCast(source, ability);
+                    }
+                } else {
                     if (!this.canUseAbility(source, ability, true)) {
                         skipNextAbility = true;
                     }

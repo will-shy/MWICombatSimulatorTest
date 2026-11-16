@@ -12,6 +12,7 @@ class SimResult {
         // damaging hits/misses) this counts a cast exactly once regardless of
         // how many effects/targets it has, so buffs and heals are included too.
         this.abilityCastCounts = {};
+        this.manaTriggerHeldCasts = {};
         this.hitpointsGained = {};
         this.manapointsGained = {};
         this.debuffOnLevelGap = {};
@@ -202,6 +203,14 @@ class SimResult {
             this.abilityCastCounts[unit.hrid][abilityHrid] = 0;
         }
         this.abilityCastCounts[unit.hrid][abilityHrid] += 1;
+    }
+
+    // One action selection where `ability` was ready but held back by a failing MP trigger.
+    addManaTriggerHeldCast(unit, ability) {
+        if (!this.manaTriggerHeldCasts[unit.hrid]) {
+            this.manaTriggerHeldCasts[unit.hrid] = {};
+        }
+        this.manaTriggerHeldCasts[unit.hrid][ability.hrid] = (this.manaTriggerHeldCasts[unit.hrid][ability.hrid] || 0) + 1;
     }
 
     // premitigatedHit, when given, is the damage before armour/resistance reduction. It is

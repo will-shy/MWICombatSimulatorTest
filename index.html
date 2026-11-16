@@ -1161,9 +1161,11 @@
                             <b><span data-i18n="common:noRNGProfit">No RNG Profit</span>: <span id="noRngProfitPreview"></span></b>
                         </div>
                         <div class="row pt-2">
-                            <b data-i18n="common:noRNGDrops">No RNG Drops</b>
+                            <b data-i18n="common:dropDetails">No RNG Drops</b>
                         </div>
-                        <div class="row" id="simulationResultDrops"></div>
+                        <!-- Userscripts (ICTime, ICKeyTool) read the rows from #noRngDrops, and ICTime places its
+                             card above the common:dropDetails heading: keep that id and key. -->
+                        <div class="row" id="noRngDrops"></div>
                     </div>
                     <!-- #endregion -->
                 </div>

@@ -180,6 +180,36 @@ class Ability {
         return ability;
     }
 
+    // Ready to cast (not stunned / silenced, off cooldown) and every non-MP trigger passes, but at
+    // least one current_mp / missing_mp trigger fails: the cast is held back by a mana trigger.
+    isHeldByManaTrigger(currentTime, source, target, friendlies, enemies) {
+        if (source.isStunned || source.isSilenced) {
+            return false;
+        }
+
+        let haste = source.combatDetails.combatStats.abilityHaste;
+        let cooldownDuration = this.cooldownDuration;
+        if (haste > 0) {
+            cooldownDuration = cooldownDuration * 100 / (100 + haste);
+        }
+        if (this.lastUsed + cooldownDuration > currentTime) {
+            return false;
+        }
+
+        let manaFailed = false;
+        for (const trigger of this.triggers) {
+            const isMana = trigger.conditionHrid === "/combat_trigger_conditions/current_mp"
+                || trigger.conditionHrid === "/combat_trigger_conditions/missing_mp";
+            if (!trigger.isActive(source, target, friendlies, enemies, currentTime)) {
+                if (!isMana) {
+                    return false;
+                }
+                manaFailed = true;
+            }
+        }
+        return manaFailed;
+    }
+
     shouldTrigger(currentTime, source, target, friendlies, enemies) {
         if (source.isStunned) {
             return false;

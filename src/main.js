@@ -2703,7 +2703,7 @@ function isHighlightedDrop(itemHrid) {
 
 function showKills(simResult, playerToDisplay) {
     let resultDiv = document.getElementById("simulationResultKills");
-    let dropsResultDiv = document.getElementById("simulationResultDrops");
+    let dropsResultDiv = document.getElementById("noRngDrops");
     let newChildren = [];
     let newNoRngDropChildren = [];
 
@@ -3194,6 +3194,26 @@ function showManapointsGained(simResult, playerToDisplay) {
         ranOutOfManaStatRow.firstElementChild.setAttribute("data-i18n", "common:simulationResults.ranOutOfManaRatio");
         newChildren.push(ranOutOfManaStatRow);
     }
+
+    // Casts held back by an MP trigger: the ability was ready and its other triggers passed, but a
+    // current_mp / missing_mp trigger failed. Counted once per action selection.
+    let heldCasts = Object.entries(simResult.manaTriggerHeldCasts?.[playerToDisplay] ?? {})
+        .filter(([, count]) => count > 0)
+        .sort((a, b) => b[1] - a[1]);
+    let heldRow = createRow(["col-md-6", "col-md-6 text-end"], ["Casts held by MP triggers", ""]);
+    heldRow.firstElementChild.setAttribute("data-i18n", "common:simulationResults.manaTriggerHeldCasts");
+    if (heldCasts.length === 0) {
+        heldRow.lastElementChild.textContent = "0";
+    } else {
+        heldCasts.forEach(([abilityHrid, count], i) => {
+            if (i > 0) heldRow.lastElementChild.append(", ");
+            let name = document.createElement("span");
+            name.setAttribute("data-i18n", "abilityNames." + abilityHrid);
+            name.textContent = abilityDetailMap[abilityHrid]?.name ?? abilityHrid;
+            heldRow.lastElementChild.append(name, " " + count.toLocaleString());
+        });
+    }
+    newChildren.push(heldRow);
 
     resultDiv.replaceChildren(...newChildren);
 }
