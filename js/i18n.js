@@ -1835,7 +1835,8 @@
                     },
                     personalBuffs: {
                         title: "Personal Buffs",
-                        duration: "Duration: "
+                        duration: "Duration: ",
+                        combatScrolls: "Combat scrolls"
                     },
                     communityBuff: {
                         durationLabel: "Duration: ",
@@ -7812,7 +7813,8 @@
                     },
                     personalBuffs: {
                         title: "\u4e2a\u4eba\u589e\u76ca",
-                        duration: "\u6301\u7eed\u65f6\u95f4: "
+                        duration: "\u6301\u7eed\u65f6\u95f4: ",
+                        combatScrolls: "\u6218\u6597\u5377\u8f74"
                     },
                     communityBuff: {
                         durationLabel: "\u6301\u7eed\u65f6\u95f4: ",

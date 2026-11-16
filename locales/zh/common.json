@@ -41,7 +41,7 @@
     "revenue": "收入",
     "noRNGRevenue": "期望收入",
     "dropTotal": "掉落物合计",
-    "noRNGDrops": "非随机掉落物",
+    "noRNGDrops": "期望掉落物",
     "simulationResults": {
         "title": "模拟结果",
         "killPerHour": "每小时击杀数",

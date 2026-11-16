@@ -1977,7 +1977,7 @@ function showSimulationResult(simResult) {
     renderWipeEvents(simResult);
     window.profit = window.revenue - window.expenses;
     document.getElementById('profitSpan').innerText = window.profit.toLocaleString();
-    document.getElementById('profitPreview').innerText = window.profit.toLocaleString();
+    // The random-roll Profit row is no longer shown; only No RNG Profit is.
     window.noRngProfit = window.noRngRevenue - window.expenses;
     document.getElementById('noRngProfitSpan').innerText = window.noRngProfit.toLocaleString();
     document.getElementById('noRngProfitPreview').innerText = window.noRngProfit.toLocaleString();
@@ -2694,12 +2694,17 @@ document.getElementById('buttonExportResults').addEventListener('click', functio
     document.body.removeChild(downloadLink);
 });
 
+// Drops listed first and highlighted in No RNG Drops: dungeon key fragments and charms.
+function isHighlightedDrop(itemHrid) {
+    const item = itemDetailMap[itemHrid];
+    return (item?.categoryHrid === "/item_categories/dungeon_key" && itemHrid.endsWith("_key_fragment"))
+        || item?.equipmentDetail?.type === "/equipment_types/charm";
+}
+
 function showKills(simResult, playerToDisplay) {
     let resultDiv = document.getElementById("simulationResultKills");
     let dropsResultDiv = document.getElementById("simulationResultDrops");
-    let noRngDropsResultDiv = document.getElementById("noRngDrops");
     let newChildren = [];
-    let newDropChildren = [];
     let newNoRngDropChildren = [];
 
     let hoursSimulated = simResult.simulatedTime / ONE_HOUR;
@@ -2787,13 +2792,6 @@ function showKills(simResult, playerToDisplay) {
     let revenueModalTable = document.querySelector("#revenueTable > tbody");
     let total = 0;
     for (let [name, dropAmount] of totalDropMap.entries()) {
-        let dropRow = createRow(
-            ["col-md-6", "col-md-6 text-end"],
-            [name, dropAmount.toLocaleString()]
-        );
-        dropRow.firstElementChild.setAttribute("data-i18n", "itemNames." + name);
-        newDropChildren.push(dropRow);
-
         let tableRow = '<tr class="' + name.replace(/\s+/g, '') + '"><td data-i18n="itemNames.';
         tableRow += name;
         tableRow += '"></td><td contenteditable="true">';
@@ -2837,9 +2835,12 @@ function showKills(simResult, playerToDisplay) {
     for (let [name, dropAmount] of noRngTotalDropMap.entries()) {
         let noRngDropRow = createRow(
             ["col-md-6", "col-md-6 text-end"],
-            [name, dropAmount.toLocaleString()]
+            [name, dropAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })]
         );
         noRngDropRow.firstElementChild.setAttribute("data-i18n", "itemNames." + name);
+        if (isHighlightedDrop(name)) {
+            noRngDropRow.classList.add("rare-drop-row");
+        }
         newNoRngDropChildren.push(noRngDropRow);
 
         let tableRow = '<tr class="' + name.replace(/\s+/g, '') + '"><td data-i18n="itemNames.';
@@ -2883,12 +2884,11 @@ function showKills(simResult, playerToDisplay) {
     document.getElementById('noRngRevenueSpan').innerText = noRngTotal.toLocaleString();
     window.noRngRevenue = noRngTotal;
 
-    let resultAccordion = document.getElementById("noRngDropsAccordion");
-    showElement(resultAccordion);
-
     resultDiv.replaceChildren(...newChildren);
-    dropsResultDiv.replaceChildren(...newDropChildren);
-    noRngDropsResultDiv.replaceChildren(...newNoRngDropChildren);
+    // Only the expected drops are shown; the random roll still feeds the Profit line's revenue table.
+    // Key fragments and charms first (stable sort keeps the rest in their usual order).
+    newNoRngDropChildren.sort((a, b) => b.classList.contains("rare-drop-row") - a.classList.contains("rare-drop-row"));
+    dropsResultDiv.replaceChildren(...newNoRngDropChildren);
 }
 
 function showDeaths(simResult, playerToDisplay) {
@@ -3594,6 +3594,70 @@ function initSimulationControls() {
     });
 }
 
+// "Combat scrolls" tick per player in Select Players: the player has the damage, critical rate and
+// speed seals up (cast speed for a magic weapon, attack speed otherwise). Sent as `personalBuffs` on
+// the player, so it stacks with the job-wide Personal Buffs; seals already ticked there are skipped.
+const COMBAT_SCROLLS_KEY = "combatScrollsPlayers";
+
+function loadCombatScrollPlayers() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(COMBAT_SCROLLS_KEY));
+        return Array.isArray(saved) ? saved : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function combatScrollsFor(playerNumber, simPlayer) {
+    if (!document.getElementById("combatScrollsPlayer" + playerNumber)?.checked) {
+        return [];
+    }
+    const isMage = simPlayer.combatDetails?.combatStats?.combatStyleHrid === "/combat_styles/magic";
+    const seals = [
+        "/items/seal_of_damage",
+        isMage ? "/items/seal_of_cast_speed" : "/items/seal_of_attack_speed",
+        "/items/seal_of_critical_rate",
+    ];
+    const jobWide = new Set();
+    if (document.getElementById("personalBuffsToggle").checked) {
+        for (const input of document.getElementById("personalBuffsBox").querySelectorAll("input:checked")) {
+            jobWide.add(input.value);
+        }
+    }
+    return seals.filter((seal) => !jobWide.has(seal));
+}
+
+function initCombatScrollToggles() {
+    const saved = new Set(loadCombatScrollPlayers());
+    for (let j = 1; j < 6; j++) {
+        const playerInput = document.getElementById("player" + j);
+        if (!playerInput) continue;
+
+        const wrap = createElement("span", "form-check form-check-inline ms-3 mb-0");
+        const input = document.createElement("input");
+        input.className = "form-check-input";
+        input.type = "checkbox";
+        input.id = "combatScrollsPlayer" + j;
+        input.checked = saved.has(j);
+        const label = document.createElement("label");
+        label.className = "form-check-label small";
+        label.setAttribute("for", input.id);
+        label.setAttribute("data-i18n", "personalBuffs.combatScrolls");
+        label.textContent = "Combat scrolls";
+        label.title = "Damage, critical rate and attack speed seals (cast speed for a magic weapon)";
+        wrap.append(input, label);
+        playerInput.parentElement.appendChild(wrap);
+
+        input.addEventListener("change", () => {
+            const on = [];
+            for (let k = 1; k < 6; k++) {
+                if (document.getElementById("combatScrollsPlayer" + k)?.checked) on.push(k);
+            }
+            localStorage.setItem(COMBAT_SCROLLS_KEY, JSON.stringify(on));
+        });
+    }
+}
+
 function startSimulation(selectedPlayers) {
     let simLabyrinthToggle = document.getElementById("simLabyrinthToggle");
     let simAllLabyrinthsToggle = document.getElementById("simAllLabyrinthsToggle");
@@ -3633,7 +3697,9 @@ function startSimulation(selectedPlayers) {
                 }
             }
 
-            playersToSim.push(structuredClone(player));
+            let simPlayer = structuredClone(player);
+            simPlayer.personalBuffs = combatScrollsFor(j, simPlayer);
+            playersToSim.push(simPlayer);
         }
     }
     updateNextPlayer(currentPlayerTabId);
@@ -5263,7 +5329,7 @@ document.addEventListener("input", (e) => {
         document.getElementById('noRngRevenueSpan').innerText = window.noRngRevenue.toLocaleString();
 
         window.profit = window.revenue - window.expenses;
-        document.getElementById('profitPreview').innerText = window.profit.toLocaleString();
+        // The random-roll Profit row is no longer shown; only No RNG Profit is.
         document.getElementById('profitSpan').innerText = window.profit.toLocaleString();
         window.noRngProfit = window.noRngRevenue - window.expenses;
         document.getElementById('noRngProfitSpan').innerText = window.noRngProfit.toLocaleString();
@@ -5414,6 +5480,8 @@ function initExtraBuffSection() {
     personalBuffsToggle.onchange = () => {
         personalBuffsTable.classList.toggle('d-none');
     }
+
+    initCombatScrollToggles();
     
 }
 

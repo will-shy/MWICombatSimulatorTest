@@ -13,6 +13,35 @@ import Monster from "./combatsimulator/monster";
 import GroupBattleMonster from "./combatsimulator/groupBattleMonster";
 import GROUP_BATTLE_REGEN_BUFFS from "./combatsimulator/data/groupBattleBuffs";
 import { guildBuildingBuffs } from "./combatsimulator/data/guildBuildings";
+
+// Seal (personal buff) items: [uniqueHrid, typeHrid, ratioBoost, flatBoost].
+const SEAL_BUFFS = {
+    "/items/seal_of_attack_speed": ["/buff_uniques/personal_attack_speed", "/buff_types/attack_speed", 0.15, 0],
+    "/items/seal_of_cast_speed": ["/buff_uniques/personal_cast_speed", "/buff_types/cast_speed", 0, 0.15],
+    "/items/seal_of_combat_drop": ["/buff_uniques/personal_combat_drop", "/buff_types/combat_drop_quantity", 0, 0.15],
+    "/items/seal_of_critical_rate": ["/buff_uniques/personal_critical_rate", "/buff_types/critical_rate", 0, 0.1],
+    "/items/seal_of_damage": ["/buff_uniques/personal_damage", "/buff_types/damage", 0.08, 0],
+    "/items/seal_of_rare_find": ["/buff_uniques/personal_rare_find", "/buff_types/rare_find", 0, 0.6],
+    "/items/seal_of_wisdom": ["/buff_uniques/personal_wisdom", "/buff_types/wisdom", 0, 0.2],
+};
+
+function sealBuffs(seals) {
+    return (seals || [])
+        .filter((hrid) => SEAL_BUFFS[hrid])
+        .map((hrid) => {
+            const [uniqueHrid, typeHrid, ratioBoost, flatBoost] = SEAL_BUFFS[hrid];
+            return {
+                uniqueHrid,
+                typeHrid,
+                ratioBoost,
+                ratioBoostLevelBonus: 0,
+                flatBoost,
+                flatBoostLevelBonus: 0,
+                startTime: "0001-01-01T00:00:00Z",
+                duration: 0,
+            };
+        });
+}
 import groupBattleScaling from "./combatsimulator/data/groupBattleScaling";
 
 
@@ -76,85 +105,7 @@ onmessage = async function (event) {
                 };
                 extraBuffs.push(comDropBuff);
             }
-            if (event.data.extra.personalBuffs) {
-                const personalBuffs = {
-                    "/items/seal_of_attack_speed": {
-                        "uniqueHrid": "/buff_uniques/personal_attack_speed",
-                        "typeHrid": "/buff_types/attack_speed",
-                        "ratioBoost": 0.15,
-                        "ratioBoostLevelBonus": 0,
-                        "flatBoost": 0,
-                        "flatBoostLevelBonus": 0,
-                        "startTime": "0001-01-01T00:00:00Z",
-                        "duration": 0
-                    },
-                    "/items/seal_of_cast_speed": {
-                        "uniqueHrid": "/buff_uniques/personal_cast_speed",
-                        "typeHrid": "/buff_types/cast_speed",
-                        "ratioBoost": 0,
-                        "ratioBoostLevelBonus": 0,
-                        "flatBoost": 0.15,
-                        "flatBoostLevelBonus": 0,
-                        "startTime": "0001-01-01T00:00:00Z",
-                        "duration": 0
-                    },
-                    "/items/seal_of_combat_drop": {
-                        "uniqueHrid": "/buff_uniques/personal_combat_drop",
-                        "typeHrid": "/buff_types/combat_drop_quantity",
-                        "ratioBoost": 0,
-                        "ratioBoostLevelBonus": 0,
-                        "flatBoost": 0.15,
-                        "flatBoostLevelBonus": 0,
-                        "startTime": "0001-01-01T00:00:00Z",
-                        "duration": 0
-                    },
-                    "/items/seal_of_critical_rate": {
-                        "uniqueHrid": "/buff_uniques/personal_critical_rate",
-                        "typeHrid": "/buff_types/critical_rate",
-                        "ratioBoost": 0,
-                        "ratioBoostLevelBonus": 0,
-                        "flatBoost": 0.1,
-                        "flatBoostLevelBonus": 0,
-                        "startTime": "0001-01-01T00:00:00Z",
-                        "duration": 0
-                    },
-                    "/items/seal_of_damage": {
-                        "uniqueHrid": "/buff_uniques/personal_damage",
-                        "typeHrid": "/buff_types/damage",
-                        "ratioBoost": 0.08,
-                        "ratioBoostLevelBonus": 0,
-                        "flatBoost": 0,
-                        "flatBoostLevelBonus": 0,
-                        "startTime": "0001-01-01T00:00:00Z",
-                        "duration": 0
-                    },
-                    "/items/seal_of_rare_find": {
-                        "uniqueHrid": "/buff_uniques/personal_rare_find",
-                        "typeHrid": "/buff_types/rare_find",
-                        "ratioBoost": 0,
-                        "ratioBoostLevelBonus": 0,
-                        "flatBoost": 0.6,
-                        "flatBoostLevelBonus": 0,
-                        "startTime": "0001-01-01T00:00:00Z",
-                        "duration": 0
-                    },
-                    "/items/seal_of_wisdom": {
-                        "uniqueHrid": "/buff_uniques/personal_wisdom",
-                        "typeHrid": "/buff_types/wisdom",
-                        "ratioBoost": 0,
-                        "ratioBoostLevelBonus": 0,
-                        "flatBoost": 0.2,
-                        "flatBoostLevelBonus": 0,
-                        "startTime": "0001-01-01T00:00:00Z",
-                        "duration": 0
-                    }
-                };
-                for (let buff of event.data.extra.personalBuffs) {
-                    if (personalBuffs[buff]) {
-                        extraBuffs.push(personalBuffs[buff]);
-                    }
-                }
-            }
+            extraBuffs.push(...sealBuffs(event.data.extra.personalBuffs));
 
             let playersData = event.data.players;
             let players = [];
@@ -171,7 +122,10 @@ onmessage = async function (event) {
                 currentPlayer.zoneBuffs = zone?.buffs || labyrinth?.buffs || [];
                 // Shrines and labyrinth upgrades are per-player; labyrinth upgrades only take
                 // effect inside a labyrinth, shrines apply to all combat.
-                let playerBuffs = extraBuffs.concat(Shrine.buffsFromLevels(currentPlayer.shrines));
+                // Per-player seals (`personalBuffs` on the player DTO), on top of the job-wide ones.
+                let playerBuffs = extraBuffs
+                    .concat(sealBuffs(playersData[i].personalBuffs))
+                    .concat(Shrine.buffsFromLevels(currentPlayer.shrines));
                 if (labyrinth) {
                     playerBuffs = playerBuffs.concat(
                         LabyrinthUpgrade.buffsFromLevels(currentPlayer.labyrinthUpgrades)
