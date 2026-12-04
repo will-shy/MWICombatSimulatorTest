@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         [战斗模拟器]配装导入
-// @version      1.8.4
+// @version      1.8.5
 // @description  配装导入模拟器
 // @author       AstroV GPT DiamondMoo willshy
 // @match        https://www.milkywayidle.com/*
@@ -16,8 +16,8 @@
 // @grant        GM_addValueChangeListener
 // @license      MIT
 // @namespace    http://tampermonkey.net/
-// @downloadURL https://update.greasyfork.org/scripts/556755/%5B%E6%88%98%E6%96%97%E6%A8%A1%E6%8B%9F%E5%99%A8%5D%E9%85%8D%E8%A3%85%E5%AF%BC%E5%85%A5.user.js
-// @updateURL https://update.greasyfork.org/scripts/556755/%5B%E6%88%98%E6%96%97%E6%A8%A1%E6%8B%9F%E5%99%A8%5D%E9%85%8D%E8%A3%85%E5%AF%BC%E5%85%A5.meta.js
+// @downloadURL https://raw.githubusercontent.com/will-shy/MWICombatSimulatorTest/prod/plugin/import.user.js
+// @updateURL https://raw.githubusercontent.com/will-shy/MWICombatSimulatorTest/prod/plugin/import.user.js
 // ==/UserScript==
 
 const STORAGE_KEY = "mwi_combat_loadouts_v1";
