@@ -3273,7 +3273,8 @@
                         "/items/expert_tea_crate": "Expert Tea Crate",
                         "/items/basic_coffee_crate": "Basic Coffee Crate",
                         "/items/advanced_coffee_crate": "Advanced Coffee Crate",
-                        "/items/expert_coffee_crate": "Expert Coffee Crate"
+                        "/items/expert_coffee_crate": "Expert Coffee Crate",
+                        "/items/dragon_scale_coffee": "Dragon Scale Coffee"
                     },
                     itemDescriptions: {
                         "/items/coin": "Basic currency",
@@ -4223,7 +4224,8 @@
                         "/items/expert_tea_crate": "Consumed on Labyrinth entry. Grants +15 skilling levels, +15% efficiency, +6% success rate, +6% double progress, +15% skilling XP for the run.",
                         "/items/basic_coffee_crate": "Consumed on Labyrinth entry. Grants +5 combat levels, +5% attack speed, +5% cast speed, +5% combat XP for the run.",
                         "/items/advanced_coffee_crate": "Consumed on Labyrinth entry. Grants +10 combat levels, +10% attack speed, +10% cast speed, +3% crit rate, +5% crit damage, +10% combat XP for the run.",
-                        "/items/expert_coffee_crate": "Consumed on Labyrinth entry. Grants +15 combat levels, +15% attack speed, +15% cast speed, +6% crit rate, +10% crit damage, +15% combat XP for the run."
+                        "/items/expert_coffee_crate": "Consumed on Labyrinth entry. Grants +15 combat levels, +15% attack speed, +15% cast speed, +6% crit rate, +10% crit damage, +15% combat XP for the run.",
+                        "/items/dragon_scale_coffee": ""
                     },
                     itemCategoryNames: {
                         "/item_categories/currency": "Currency",
@@ -4439,7 +4441,8 @@
                         "/combat_trigger_conditions/toxic_pollen": "Toxic Pollen Debuff",
                         "/combat_trigger_conditions/vampirism": "Vampirism",
                         "/combat_trigger_conditions/weaken": "Weaken",
-                        "/combat_trigger_conditions/wisdom_coffee": "Wisdom Coffee"
+                        "/combat_trigger_conditions/wisdom_coffee": "Wisdom Coffee",
+                        "/combat_trigger_conditions/dragon_scale_coffee": "Dragon Scale Coffee"
                     },
                     combatTriggerComparatorNames: {
                         "/combat_trigger_comparators/less_than_equal": "<=",
@@ -5359,7 +5362,8 @@
                         "/buff_types/success_rate": "Success Rate",
                         "/buff_types/labyrinth_double_progress": "Double Progress",
                         "/buff_types/skilling_experience": "Skilling Experience",
-                        "/buff_types/combat_experience": "Combat Experience"
+                        "/buff_types/combat_experience": "Combat Experience",
+                        "/buff_types/dragonbreath_resistance": "Dragonbreath Resistance"
                     },
                     buffTypeDescriptions: {
                         "/buff_types/gathering": "Increases gathering quantity",
@@ -5424,7 +5428,8 @@
                         "/buff_types/success_rate": "Increases success rate",
                         "/buff_types/labyrinth_double_progress": "Chance to double progress in labyrinth skilling rooms",
                         "/buff_types/skilling_experience": "Increases skilling experience gained",
-                        "/buff_types/combat_experience": "Increases combat experience gained"
+                        "/buff_types/combat_experience": "Increases combat experience gained",
+                        "/buff_types/dragonbreath_resistance": "Decreases Dragonbreath damage taken"
                     },
                     buffTypeDebuffDescriptions: {
                         "/buff_types/gathering": "Decreases gathering quantity",
@@ -5489,7 +5494,8 @@
                         "/buff_types/success_rate": "Decreases success rate",
                         "/buff_types/labyrinth_double_progress": "Decreases chance to double progress",
                         "/buff_types/skilling_experience": "Decreases skilling experience gained",
-                        "/buff_types/combat_experience": "Decreases combat experience gained"
+                        "/buff_types/combat_experience": "Decreases combat experience gained",
+                        "/buff_types/dragonbreath_resistance": "Increases Dragonbreath damage taken"
                     },
                     houseRoomNames: {
                         "/house_rooms/dairy_barn": "Dairy Barn",
@@ -9251,7 +9257,8 @@
                         "/items/expert_tea_crate": "\u4e13\u5bb6\u8336\u53f6\u7bb1",
                         "/items/basic_coffee_crate": "\u57fa\u7840\u5496\u5561\u7bb1",
                         "/items/advanced_coffee_crate": "\u8fdb\u9636\u5496\u5561\u7bb1",
-                        "/items/expert_coffee_crate": "\u4e13\u5bb6\u5496\u5561\u7bb1"
+                        "/items/expert_coffee_crate": "\u4e13\u5bb6\u5496\u5561\u7bb1",
+                        "/items/dragon_scale_coffee": "\u9f99\u9cde\u5496\u5561"
                     },
                     itemDescriptions: {
                         "/items/coin": "\u57fa\u7840\u8d27\u5e01",
@@ -10201,7 +10208,8 @@
                         "/items/expert_tea_crate": "\u8fdb\u5165\u8ff7\u5bab\u65f6\u6d88\u8017\u3002\u4e3a\u672c\u6b21\u63a2\u7d22\u63d0\u4f9b+15\u6280\u80fd\u7b49\u7ea7\u3001+15%\u6548\u7387\u3001+6%\u6210\u529f\u7387\u3001+6%\u53cc\u500d\u8fdb\u5ea6\u3001+15%\u6280\u80fd\u7ecf\u9a8c\u3002",
                         "/items/basic_coffee_crate": "\u8fdb\u5165\u8ff7\u5bab\u65f6\u6d88\u8017\u3002\u4e3a\u672c\u6b21\u63a2\u7d22\u63d0\u4f9b+5\u6218\u6597\u7b49\u7ea7\u3001+5%\u653b\u51fb\u901f\u5ea6\u3001+5%\u65bd\u6cd5\u901f\u5ea6\u3001+5%\u6218\u6597\u7ecf\u9a8c\u3002",
                         "/items/advanced_coffee_crate": "\u8fdb\u5165\u8ff7\u5bab\u65f6\u6d88\u8017\u3002\u4e3a\u672c\u6b21\u63a2\u7d22\u63d0\u4f9b+10\u6218\u6597\u7b49\u7ea7\u3001+10%\u653b\u51fb\u901f\u5ea6\u3001+10%\u65bd\u6cd5\u901f\u5ea6\u3001+3%\u66b4\u51fb\u7387\u3001+5%\u66b4\u51fb\u4f24\u5bb3\u3001+10%\u6218\u6597\u7ecf\u9a8c\u3002",
-                        "/items/expert_coffee_crate": "\u8fdb\u5165\u8ff7\u5bab\u65f6\u6d88\u8017\u3002\u4e3a\u672c\u6b21\u63a2\u7d22\u63d0\u4f9b+15\u6218\u6597\u7b49\u7ea7\u3001+15%\u653b\u51fb\u901f\u5ea6\u3001+15%\u65bd\u6cd5\u901f\u5ea6\u3001+6%\u66b4\u51fb\u7387\u3001+10%\u66b4\u51fb\u4f24\u5bb3\u3001+15%\u6218\u6597\u7ecf\u9a8c\u3002"
+                        "/items/expert_coffee_crate": "\u8fdb\u5165\u8ff7\u5bab\u65f6\u6d88\u8017\u3002\u4e3a\u672c\u6b21\u63a2\u7d22\u63d0\u4f9b+15\u6218\u6597\u7b49\u7ea7\u3001+15%\u653b\u51fb\u901f\u5ea6\u3001+15%\u65bd\u6cd5\u901f\u5ea6\u3001+6%\u66b4\u51fb\u7387\u3001+10%\u66b4\u51fb\u4f24\u5bb3\u3001+15%\u6218\u6597\u7ecf\u9a8c\u3002",
+                        "/items/dragon_scale_coffee": ""
                     },
                     itemCategoryNames: {
                         "/item_categories/currency": "\u8d27\u5e01",
@@ -10417,7 +10425,8 @@
                         "/combat_trigger_conditions/toxic_pollen": "\u5267\u6bd2\u7c89\u5c18\u51cf\u76ca",
                         "/combat_trigger_conditions/vampirism": "\u5438\u8840",
                         "/combat_trigger_conditions/weaken": "\u865a\u5f31\u72b6\u6001",
-                        "/combat_trigger_conditions/wisdom_coffee": "\u7ecf\u9a8c\u5496\u5561"
+                        "/combat_trigger_conditions/wisdom_coffee": "\u7ecf\u9a8c\u5496\u5561",
+                        "/combat_trigger_conditions/dragon_scale_coffee": "\u9f99\u9cde\u5496\u5561"
                     },
                     combatTriggerComparatorNames: {
                         "/combat_trigger_comparators/less_than_equal": "<=",
@@ -11337,7 +11346,8 @@
                         "/buff_types/success_rate": "\u6210\u529f\u7387",
                         "/buff_types/labyrinth_double_progress": "\u53cc\u500d\u8fdb\u5ea6",
                         "/buff_types/skilling_experience": "\u6280\u80fd\u7ecf\u9a8c",
-                        "/buff_types/combat_experience": "\u6218\u6597\u7ecf\u9a8c"
+                        "/buff_types/combat_experience": "\u6218\u6597\u7ecf\u9a8c",
+                        "/buff_types/dragonbreath_resistance": "\u9f99\u606f\u6297\u6027"
                     },
                     buffTypeDescriptions: {
                         "/buff_types/gathering": "\u589e\u52a0\u91c7\u96c6\u6570\u91cf",
@@ -11402,7 +11412,8 @@
                         "/buff_types/success_rate": "\u589e\u52a0\u6210\u529f\u7387",
                         "/buff_types/labyrinth_double_progress": "\u8ff7\u5bab\u6280\u80fd\u623f\u95f4\u53cc\u500d\u8fdb\u5ea6\u7684\u51e0\u7387",
                         "/buff_types/skilling_experience": "\u589e\u52a0\u6280\u80fd\u83b7\u5f97\u7684\u7ecf\u9a8c",
-                        "/buff_types/combat_experience": "\u589e\u52a0\u6218\u6597\u83b7\u5f97\u7684\u7ecf\u9a8c"
+                        "/buff_types/combat_experience": "\u589e\u52a0\u6218\u6597\u83b7\u5f97\u7684\u7ecf\u9a8c",
+                        "/buff_types/dragonbreath_resistance": "\u51cf\u5c11\u6240\u53d7\u9f99\u606f\u4f24\u5bb3"
                     },
                     buffTypeDebuffDescriptions: {
                         "/buff_types/gathering": "\u51cf\u5c11\u91c7\u96c6\u6570\u91cf",
@@ -11467,7 +11478,8 @@
                         "/buff_types/success_rate": "\u51cf\u5c11\u6210\u529f\u7387",
                         "/buff_types/labyrinth_double_progress": "\u51cf\u5c11\u53cc\u500d\u8fdb\u5ea6\u7684\u51e0\u7387",
                         "/buff_types/skilling_experience": "\u51cf\u5c11\u6280\u80fd\u83b7\u5f97\u7684\u7ecf\u9a8c",
-                        "/buff_types/combat_experience": "\u51cf\u5c11\u6218\u6597\u83b7\u5f97\u7684\u7ecf\u9a8c"
+                        "/buff_types/combat_experience": "\u51cf\u5c11\u6218\u6597\u83b7\u5f97\u7684\u7ecf\u9a8c",
+                        "/buff_types/dragonbreath_resistance": "\u589e\u52a0\u53d7\u5230\u7684\u9f99\u606f\u4f24\u5bb3"
                     },
                     houseRoomNames: {
                         "/house_rooms/dairy_barn": "\u5976\u725b\u68da",
