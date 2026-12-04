@@ -2,8 +2,7 @@
 node_modules/
 dist/
 plans/
-# Local helpers stay untracked; sim-sweep.mjs is the one docs/harness.md depends on.
+# Local helpers stay untracked.
 scripts/*
-!scripts/sim-sweep.mjs
 .DS_Store
 dist-node/
