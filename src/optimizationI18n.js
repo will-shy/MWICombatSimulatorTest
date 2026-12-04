@@ -110,6 +110,7 @@ const STRINGS = {
         evHint: "碎片数量按击杀数和掉落率算期望值，不掷随机掉落，所以同一套配装两次运行的结果可以直接比较。",
 
         reloadPlugin: "重新读取插件数据",
+        pluginDownload: "下载插件",
         runBtn: "模拟单个地区",
         stopBtn: "停止",
         exportCsv: "导出 CSV",
@@ -323,6 +324,7 @@ const STRINGS = {
         evHint: "Fragment counts are expected values from kill counts and drop rates, not rolled drops, so two runs of the same build are directly comparable.",
 
         reloadPlugin: "Reload plugin data",
+        pluginDownload: "Download plugin",
         runBtn: "Sim single zone",
         stopBtn: "Stop",
         exportCsv: "Export CSV",

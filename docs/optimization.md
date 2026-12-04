@@ -20,6 +20,10 @@ every selected tier and ranks them by the selected goal.
   the captured loadouts into the `#mwi-plugin-data` node (and `localStorage` `mwiPluginCharacters`)
   on every page of the sim site, but draws its loadout button and panel only on `index.html`. Don't
   narrow its `@match` to the index page, or this page loses its data.
+- **Plugin download link:** the `#pluginDownload` button next to “Reload plugin data” links to the
+  userscript's Greasy Fork install URL (the `@downloadURL` in `plugin/import.user.js`). The site
+  build doesn't publish `plugin/`, so don't point it at a repo-relative path; if the `@downloadURL`
+  changes, update the link too.
 - **Zones and tiers live only in the zone settings panel** (below). The settings section (goal, sim
   lengths, buffs) has no zone or tier picker and no item picker: every zone is scored on its own key
   fragment (`zoneItemHrid`; every planet drops exactly one). T2–T5 are selectable per zone, default
