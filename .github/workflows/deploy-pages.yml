@@ -1,14 +1,14 @@
 name: Deploy to GitHub Pages
 
 # A repo has one Pages site, so every deploy publishes both branches together:
-#   testing -> site root
+#   prod    -> site root
 #   staging -> /staging/
 # A push to either branch rebuilds both, so neither overwrites the other.
 # This file must be the same on both branches (a push runs the copy on the pushed branch).
 
 on:
   push:
-    branches: [testing, staging]
+    branches: [prod, staging]
   workflow_dispatch:
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: testing
+          ref: prod
           path: prod
       - name: Check out staging (if the branch exists)
         id: staging
@@ -44,7 +44,7 @@ jobs:
           node-version: 20
           cache: npm
           cache-dependency-path: '*/package-lock.json'
-      - name: Build testing
+      - name: Build prod
         working-directory: prod
         run: npm ci && npm run build
       - name: Build staging
