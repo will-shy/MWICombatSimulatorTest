@@ -20,10 +20,12 @@ every selected tier and ranks them by the selected goal.
   the captured loadouts into the `#mwi-plugin-data` node (and `localStorage` `mwiPluginCharacters`)
   on every page of the sim site, but draws its loadout button and panel only on `index.html`. Don't
   narrow its `@match` to the index page, or this page loses its data.
-- **Plugin download link:** the `#pluginDownload` button next to “Reload plugin data” links to the
-  userscript's Greasy Fork install URL (the `@downloadURL` in `plugin/import.user.js`). The site
-  build doesn't publish `plugin/`, so don't point it at a repo-relative path; if the `@downloadURL`
-  changes, update the link too.
+- **Plugin download link:** the `#pluginDownload` button next to “Reload plugin data” and the
+  userscript's `@downloadURL` / `@updateURL` all point at the raw GitHub file
+  `raw.githubusercontent.com/will-shy/MWICombatSimulatorTest/prod/plugin/import.user.js`. It has
+  to be the raw URL, not the `github.com/.../blob/...` page: the blob page is HTML, so Tampermonkey
+  can neither install from it nor read `@version` for updates. It has to be the `prod` branch, since
+  that's the live site. The site build doesn't publish `plugin/`, so a repo-relative link won't work.
 - **Zones and tiers live only in the zone settings panel** (below). The settings section (goal, sim
   lengths, buffs) has no zone or tier picker and no item picker: every zone is scored on its own key
   fragment (`zoneItemHrid`; every planet drops exactly one). T2–T5 are selectable per zone, default
