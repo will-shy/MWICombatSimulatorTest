@@ -90,7 +90,7 @@ export function expectedDropsFor(simResult, itemHrid, playerHrid) {
             if (rare) {
                 dropRate = drop.dropRate * rareFindMultiplier;
             } else {
-                const tierMultiplier = 1.0 + 0.1 * tier;
+                const tierMultiplier = 1.0 + 0.2 * tier;
                 const base = tierMultiplier * (drop.dropRate + (drop.dropRatePerDifficultyTier ?? 0) * tier);
                 if (base <= 0) {
                     continue;

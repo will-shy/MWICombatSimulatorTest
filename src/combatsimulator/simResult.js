@@ -104,7 +104,8 @@ class SimResult {
             } else {
                 this.timeSpentAlive.push({ name: name, timeSpentAlive: 0, spawnedAt: time, alive: true, count: 0 });
             }
-        } else {
+        } else if (i !== -1) {
+            // A monster spawned mid-fight (e.g. by Promote) can die without ever being registered.
             const timeAlive = time - this.timeSpentAlive[i].spawnedAt;
             this.timeSpentAlive[i].alive = false;
             this.timeSpentAlive[i].timeSpentAlive += timeAlive;
