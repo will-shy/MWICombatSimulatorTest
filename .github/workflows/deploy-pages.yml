@@ -1,8 +1,14 @@
 name: Deploy to GitHub Pages
 
+# A repo has one Pages site, so every deploy publishes both branches together:
+#   testing -> site root
+#   staging -> /staging/
+# A push to either branch rebuilds both, so neither overwrites the other.
+# This file must be the same on both branches (a push runs the copy on the pushed branch).
+
 on:
   push:
-    branches: [testing]
+    branches: [testing, staging]
   workflow_dispatch:
 
 permissions:
@@ -19,15 +25,43 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: testing
+          path: prod
+      - name: Check out staging (if the branch exists)
+        id: staging
+        run: |
+          if git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" staging >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.staging.outputs.exists == 'true'
+        with:
+          ref: staging
+          path: staging
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-      - run: npm ci
-      - run: npm run build
+          cache-dependency-path: '*/package-lock.json'
+      - name: Build testing
+        working-directory: prod
+        run: npm ci && npm run build
+      - name: Build staging
+        if: steps.staging.outputs.exists == 'true'
+        working-directory: staging
+        run: npm ci && npm run build
+      - name: Assemble site
+        run: |
+          mkdir site
+          cp -r prod/dist/. site/
+          if [ -d staging/dist ]; then
+            mkdir site/staging
+            cp -r staging/dist/. site/staging/
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site
 
   deploy:
     needs: build
