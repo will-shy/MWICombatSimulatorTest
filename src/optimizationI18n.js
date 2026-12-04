@@ -84,8 +84,6 @@ const STRINGS = {
         pageTitle: "团队配装优化",
         pageSubtitle: "三人碎片刷取方案扫描",
         navSimulator: "模拟器",
-        navGroupBattle: "团战",
-        navSkillLab: "技能实验室",
 
         secTarget: "模拟设置",
         secGroup: "队伍",
@@ -300,8 +298,6 @@ const STRINGS = {
         pageTitle: "Group Optimization",
         pageSubtitle: "3-player fragment farming sweep",
         navSimulator: "Simulator",
-        navGroupBattle: "Group Battle",
-        navSkillLab: "Skill Lab",
 
         secTarget: "Sim settings",
         secGroup: "Group",
