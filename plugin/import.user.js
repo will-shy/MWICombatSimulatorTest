@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         [战斗模拟器]配装导入
-// @version      1.8.5
+// @version      1.8.6
 // @description  配装导入模拟器
 // @author       AstroV GPT DiamondMoo willshy
 // @match        https://www.milkywayidle.com/*
@@ -106,7 +106,10 @@ const I18N = {
     refreshOk: "Refreshed",
     refreshFail: "Refresh failed",
     charDetail: "Character details",
-    charDetailCount: "Character details · Shrines {shrines} · Abilities {abilities}",
+    charDetailCount: "Character details · Shrines {shrines} · Abilities {abilities} · Items {items}",
+    exportChar: "Export character",
+    exportCharTitle: "Download this character (loadouts, ability levels, owned items) as a file the Optimization 2 page can import",
+    exportedChar: "Exported {name}",
     pickCharacter: "Select a character",
     noCharData: "No data for this character",
     shrines: "Guild shrines",
@@ -169,7 +172,10 @@ const I18N = {
     refreshOk: "刷新成功",
     refreshFail: "刷新失败",
     charDetail: "角色详情",
-    charDetailCount: "角色详情 · 神龛 {shrines} · 技能 {abilities}",
+    charDetailCount: "角色详情 · 神龛 {shrines} · 技能 {abilities} · 物品 {items}",
+    exportChar: "导出角色",
+    exportCharTitle: "把这个角色（配装、技能等级、拥有的物品）下载成文件，可在配装优化 2 页面导入",
+    exportedChar: "已导出 {name}",
     pickCharacter: "请选择角色",
     noCharData: "该角色暂无数据",
     shrines: "公会神龛",
@@ -681,6 +687,34 @@ function extractHighestItemInfo(itemMap) {
   return resultMap;
 }
 
+// 角色拥有的全部物品（背包 + 身上），每种物品只留最高强化等级；同时有普通版和精炼版
+// （<hrid>_refined）时只留精炼版。插件里没有物品数据，分不出哪些是战斗装备，所以全部
+// 存下来，由配装优化 2 页面用游戏数据筛出战斗装备（饰品只留有战斗属性的）。
+function collectOwnedItems(itemMap) {
+  const out = {};
+  for (const [hrid, info] of extractHighestItemInfo(itemMap || new Map())) {
+    if (typeof hrid === "string" && hrid.startsWith("/items/")) out[hrid] = Number(info.enhancementLevel) || 0;
+  }
+  for (const hrid of Object.keys(out)) {
+    if (out[hrid + "_refined"] !== undefined) delete out[hrid];
+  }
+  return out;
+}
+
+// 单个角色导出成文件，格式和页面镜像一致（{ version, characters }），配装优化 2 页面可直接导入。
+function exportCharacterFile(charId, char) {
+  const payload = JSON.stringify({ version: 1, kind: "mwi-characters", exportedAt: new Date().toISOString(), characters: { [charId]: char } }, null, 1);
+  const name = String(char?.characterMeta?.name || charId).replace(/[^\w\-]+/g, "_");
+  const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `mwi-character-${name}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function updateEquipmentWithHighestLevel(equipmentArray, highestItemMap) {
   return equipmentArray.map(equipment => {
     const itemInfo = highestItemMap.get(equipment.itemHrid);
@@ -732,6 +766,7 @@ async function readAndSaveCurrentPageConfig() {
   store.guildShrine = parseCharacterGuildBuffDict(state.characterGuildBuffDict);
   const allAbilityLevels = parseAllAbilityLevels(state.characterAbilityMap);
   if (Object.keys(allAbilityLevels).length > 0) store.abilityLevels = allAbilityLevels;
+  store.ownedItems = collectOwnedItems(state.characterItemMap);
   store.lastSavedAt = new Date().toISOString();
   all[charId] = store;
   await saveAllData(all);
@@ -1374,7 +1409,18 @@ async function createFloatingUI() {
       .map(([hrid, level]) => [prettyAbilityName(hrid), Number(level) || 0, hrid])
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 
-    charDetailSummary.innerText = t("charDetailCount", { shrines: shrineRows.length, abilities: abilityRows.length });
+    charDetailSummary.innerText = t("charDetailCount", { shrines: shrineRows.length, abilities: abilityRows.length, items: Object.keys(char.ownedItems || {}).length });
+    const exportBtn = document.createElement("button");
+    exportBtn.className = "mwi-item-btn mwi-btn-text";
+    exportBtn.style.marginBottom = "6px";
+    exportBtn.innerText = t("exportChar");
+    exportBtn.title = t("exportCharTitle");
+    const exportId = selectedCharacterId;
+    exportBtn.onclick = () => {
+      exportCharacterFile(exportId, char);
+      showToast(t("exportedChar", { name: char.characterMeta?.name || exportId }));
+    };
+    charDetailBody.appendChild(exportBtn);
     charDetailBody.appendChild(detailGroup(t("shrines"), shrineRows, t("noShrineData")));
     charDetailBody.appendChild(detailGroup(t("abilityLevels"), abilityRows, t("noAbilityData")));
   }
