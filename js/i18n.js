@@ -12054,6 +12054,18 @@ document.addEventListener('DOMContentLoaded', function () {
         switcherContainer.appendChild(document.createTextNode(' '));
         switcherContainer.appendChild(zhButton);
 
+        // Install link for the loadout import userscript (same URL as its @downloadURL).
+        const pluginLink = document.createElement('a');
+        pluginLink.id = 'pluginDownload';
+        pluginLink.className = 'btn btn-sm btn-outline-primary';
+        pluginLink.href = 'https://raw.githubusercontent.com/will-shy/MWICombatSimulatorTest/prod/plugin/import.user.js';
+        pluginLink.target = '_blank';
+        pluginLink.rel = 'noopener';
+        pluginLink.setAttribute('data-i18n', 'common:pluginDownload');
+        pluginLink.textContent = i18next.t('common:pluginDownload');
+        switcherContainer.appendChild(document.createTextNode(' '));
+        switcherContainer.appendChild(pluginLink);
+
         document.body.appendChild(switcherContainer);
     }
 });
