@@ -129,6 +129,16 @@
             margin: 0 0.25rem 0 0;
         }
 
+        /* House / Achievements / Labyrinth / Shrines: a tight stack of small buttons. */
+        .bonus-btn {
+            font-size: 0.8rem;
+            padding-left: 0.25rem;
+            padding-right: 0.25rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
         .outlined-box {
             border: 1px solid #ccc; /* Border color */
             border-radius: 4px; /* Rounded corners */
@@ -230,52 +240,31 @@
                                     max="400" required />
                             </div>
                         </div>
-                        <div class="row mb-2">
-                            <button id="buttonHouseRoomsModal" class="btn btn-primary" type="button"
-                                data-bs-toggle="modal" data-bs-target="#houseRoomsModal" data-i18n="characterManagement.house">
-                                House Rooms
-                            </button>
-                        </div>
-                        <div class="row mb-2">
-                            <button id="buttonAchievementsModal" class="btn btn-primary" type="button"
-                                data-bs-toggle="modal" data-bs-target="#achievementsModal" data-i18n="achievementsPanel.achievements">
-                                House Rooms
-                            </button>
-                        </div>
-                        <!-- #endregion -->
-                        <!-- #region Labyrinth Upgrades and Shrines -->
-                        <div class="row mb-3">
-                            <div class="col">
-                                <div class="accordion">
-                                    <div class="accordion-item">
-                                        <h2 class="accordion-header">
-                                            <button id="buttonLabyrinthUpgradesAccordion" class="accordion-button collapsed"
-                                                type="button" data-bs-toggle="collapse"
-                                                data-bs-target="#collapseLabyrinthUpgrades" style="padding: 0.5em">
-                                                <b data-i18n="common:labyrinthUpgrades">Labyrinth Upgrades</b>
-                                            </button>
-                                        </h2>
-                                        <div id="collapseLabyrinthUpgrades" class="accordion-collapse collapse">
-                                            <div class="accordion-body" style="padding: 0.5em">
-                                                <div id="labyrinthUpgradesList"></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="accordion-item">
-                                        <h2 class="accordion-header">
-                                            <button id="buttonShrinesAccordion" class="accordion-button collapsed"
-                                                type="button" data-bs-toggle="collapse"
-                                                data-bs-target="#collapseShrines" style="padding: 0.5em">
-                                                <b data-i18n="common:shrines">Shrines</b>
-                                            </button>
-                                        </h2>
-                                        <div id="collapseShrines" class="accordion-collapse collapse">
-                                            <div class="accordion-body" style="padding: 0.5em">
-                                                <div id="shrinesList"></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                        <!-- #region Character bonuses: each opens its own window -->
+                        <div class="row g-1 mb-3">
+                            <div class="col-12">
+                                <button id="buttonHouseRoomsModal" class="btn btn-primary btn-sm w-100 bonus-btn" type="button"
+                                    data-bs-toggle="modal" data-bs-target="#houseRoomsModal" data-i18n="characterManagement.house">
+                                    House
+                                </button>
+                            </div>
+                            <div class="col-12">
+                                <button id="buttonAchievementsModal" class="btn btn-primary btn-sm w-100 bonus-btn" type="button"
+                                    data-bs-toggle="modal" data-bs-target="#achievementsModal" data-i18n="achievementsPanel.achievements">
+                                    Achievements
+                                </button>
+                            </div>
+                            <div class="col-12">
+                                <button id="buttonLabyrinthUpgradesModal" class="btn btn-primary btn-sm w-100 bonus-btn" type="button"
+                                    data-bs-toggle="modal" data-bs-target="#labyrinthUpgradesModal" data-i18n="common:labyrinthUpgradesShort">
+                                    Labyrinth
+                                </button>
+                            </div>
+                            <div class="col-12">
+                                <button id="buttonShrinesModal" class="btn btn-primary btn-sm w-100 bonus-btn" type="button"
+                                    data-bs-toggle="modal" data-bs-target="#shrinesModal" data-i18n="common:shrines">
+                                    Shrines
+                                </button>
                             </div>
                         </div>
                         <!-- #endregion -->
@@ -607,8 +596,7 @@
                                 </button>
                             </div>
                         </div>
-                        <!-- Hidden while patchNote.json is out of date; drop d-none to show it again. -->
-                        <div class="row pt-3 d-none">
+                        <div class="row pt-3">
                             <div class="col-md-auto">
                                 <button id="buttonPatchNotes" class="btn btn-primary" type="button"
                                     data-bs-toggle="modal" data-bs-target="#patchNotesModal" data-i18n="common:patchNotes">
@@ -2064,6 +2052,42 @@
             </div>
         </div>
         <!-- #endregion -->
+    </div>
+    <div class="modal" id="labyrinthUpgradesModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" data-i18n="common:labyrinthUpgrades">Labyrinth Upgrades</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="container-fluid">
+                        <div id="labyrinthUpgradesList"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="common:controls.close">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal" id="shrinesModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" data-i18n="common:shrines">Shrines</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="container-fluid">
+                        <div id="shrinesList"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="common:controls.close">Close</button>
+                </div>
+            </div>
+        </div>
     </div>
     <script src="js/i18n.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.2.0/js/bootstrap.bundle.min.js" integrity="sha512-9GacT4119eY3AcosfWtHMsT5JyZudrexyEVzTBWV3viP/YfB9e2pEy3N7WXL3SV6ASXpTU0vzzSxsbfsuUH4sQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
