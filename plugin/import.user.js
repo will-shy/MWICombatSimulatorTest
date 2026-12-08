@@ -87,7 +87,7 @@ const DEFAULT_SETTINGS = {
   GAME_THEME: "dark",
   LOADOUT_BLOCK_WORDS: [],
   LANGUAGE: "en",
-  SIM_AUTO_LOAD_BINDINGS: true
+  SIM_AUTO_LOAD_BINDINGS: false
 };
 
 // 界面文案。默认英文，设置面板里可切到中文。{name} 这种占位符由 t() 替换。
