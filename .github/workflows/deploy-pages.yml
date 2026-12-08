@@ -2,13 +2,13 @@ name: Deploy to GitHub Pages
 
 # A repo has one Pages site, so every deploy publishes both branches together:
 #   prod    -> site root
-#   staging -> /staging/
+#   test    -> /test/
 # A push to either branch rebuilds both, so neither overwrites the other.
 # This file must be the same on both branches (a push runs the copy on the pushed branch).
 
 on:
   push:
-    branches: [prod, staging]
+    branches: [prod, test]
   workflow_dispatch:
 
 permissions:
@@ -28,17 +28,17 @@ jobs:
         with:
           ref: prod
           path: prod
-      - name: Check out staging (if the branch exists)
-        id: staging
+      - name: Check out test (if the branch exists)
+        id: test
         run: |
-          if git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" staging >/dev/null; then
+          if git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" test >/dev/null; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@v4
-        if: steps.staging.outputs.exists == 'true'
+        if: steps.test.outputs.exists == 'true'
         with:
-          ref: staging
-          path: staging
+          ref: test
+          path: test
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -47,17 +47,17 @@ jobs:
       - name: Build prod
         working-directory: prod
         run: npm ci && npm run build
-      - name: Build staging
-        if: steps.staging.outputs.exists == 'true'
-        working-directory: staging
+      - name: Build test
+        if: steps.test.outputs.exists == 'true'
+        working-directory: test
         run: npm ci && npm run build
       - name: Assemble site
         run: |
           mkdir site
           cp -r prod/dist/. site/
-          if [ -d staging/dist ]; then
-            mkdir site/staging
-            cp -r staging/dist/. site/staging/
+          if [ -d test/dist ]; then
+            mkdir site/test
+            cp -r test/dist/. site/test/
           fi
       - uses: actions/upload-pages-artifact@v3
         with:
