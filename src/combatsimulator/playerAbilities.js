@@ -9,6 +9,20 @@ const LEARNABLE = new Set(
         .filter(Boolean)
 );
 
+// The level its ability book requires (the highest, if a book lists several skills); 0 if none.
+const BOOK_LEVEL = new Map(
+    Object.values(itemDetailMap)
+        .filter((item) => item.abilityBookDetail)
+        .map((item) => [
+            item.abilityBookDetail.abilityHrid,
+            Math.max(0, ...(item.abilityBookDetail.levelRequirements ?? []).map((r) => r.level)),
+        ])
+);
+
+export function abilityBookLevel(hrid) {
+    return BOOK_LEVEL.get(hrid) ?? 0;
+}
+
 export function playerAbilities() {
     return Object.values(abilityDetailMap).filter((ability) => LEARNABLE.has(ability.hrid));
 }
