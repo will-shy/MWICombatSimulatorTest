@@ -20,7 +20,8 @@ every selected tier and ranks them by the selected goal.
   the captured loadouts into the `#mwi-plugin-data` node (and `localStorage` `mwiPluginCharacters`)
   on every page of the sim site, but draws its loadout button and panel only on `index.html`. Don't
   narrow its `@match` to the index page, or this page loses its data.
-- **Plugin download link:** the `#pluginDownload` button next to “Reload plugin data” and the
+- **Plugin download link:** the `#pluginDownload` button next to “Reload plugin data”, the
+  “Download plugin” button beside the language switcher on the main page (built in `js/i18n.js`), and the
   userscript's `@downloadURL` / `@updateURL` all point at the raw GitHub file
   `raw.githubusercontent.com/will-shy/MWICombatSimulatorTest/prod/plugin/import.user.js`. It has
   to be the raw URL, not the `github.com/.../blob/...` page: the blob page is HTML, so Tampermonkey
