@@ -3617,7 +3617,7 @@ document.querySelectorAll('#playerTab .nav-link').forEach(tab => {
 
 function initSimulationControls() {
     let simulationTimeInput = document.getElementById("inputSimulationTime");
-    simulationTimeInput.value = 24;
+    simulationTimeInput.value = 100;
 
     buttonStartSimulation.addEventListener("click", (event) => {
         let invalidElements = document.querySelectorAll(":invalid");
@@ -4771,9 +4771,52 @@ function applyPendingSoloImport() {
     }
 }
 
+// A group export (and a share link) carries the group's zone and difficulty tier beside the player
+// slots "1".."5": { "1": "<player json>", ..., zone: "/actions/combat/...", difficultyTier: "5" }.
+// playerDataMap itself only ever holds the player slots.
+const GROUP_ZONE_KEY = "zone";
+const GROUP_TIER_KEY = "difficultyTier";
+
+function groupExportText() {
+    return JSON.stringify({
+        ...playerDataMap,
+        [GROUP_ZONE_KEY]: document.getElementById("selectZone").value,
+        [GROUP_TIER_KEY]: document.getElementById("selectDifficulty").value,
+    });
+}
+
+function hasOption(select, value) {
+    return value != null && [...select.options].some((option) => option.value === String(value) && !option.disabled);
+}
+
+// Splits a parsed group export into its player slots and applies the group's zone and tier. Each
+// player's own set also carries a zone, which is applied whenever that player's tab is opened, so the
+// group's zone is written into every slot as well; otherwise switching tabs would undo it.
+function takeGroupExport(parsed) {
+    const { [GROUP_ZONE_KEY]: zone, [GROUP_TIER_KEY]: tier, ...players } = parsed || {};
+    const zoneSelect = document.getElementById("selectZone");
+    if (typeof zone === "string" && hasOption(zoneSelect, zone)) {
+        for (const [slot, json] of Object.entries(players)) {
+            try {
+                const set = JSON.parse(json);
+                if (set && typeof set === "object") {
+                    set.zone = zone;
+                    players[slot] = JSON.stringify(set);
+                }
+            } catch (e) { /* a broken slot fails on its own when the tab is opened */ }
+        }
+        zoneSelect.value = zone;
+    }
+    const difficultySelect = document.getElementById("selectDifficulty");
+    if (hasOption(difficultySelect, tier)) {
+        difficultySelect.value = String(tier);
+    }
+    return players;
+}
+
 function doGroupExport() {
     try {
-        navigator.clipboard.writeText(JSON.stringify(playerDataMap)).then(() => alert("Current Group has been copied to clipboard."));
+        navigator.clipboard.writeText(groupExportText()).then(() => alert("Current Group has been copied to clipboard."));
     } catch (err) {
         alert('Error copying to clipboard: ' + err);
     }
@@ -4795,7 +4838,7 @@ function initShareModal() {
         savePreviousPlayer(currentPlayerTabId);
         createButton.disabled = true;
         try {
-            const key = await saveShare(JSON.stringify(playerDataMap));
+            const key = await saveShare(groupExportText());
             urlInput.value = shareUrl(key);
             urlInput.scrollLeft = urlInput.scrollWidth;
             copyButton.disabled = false;
@@ -4825,7 +4868,7 @@ async function applySharedGroupFromUrl() {
             showToast(i18next.t("common:share.notFound"), "error");
             return;
         }
-        playerDataMap = JSON.parse(text);
+        playerDataMap = takeGroupExport(JSON.parse(text));
         applyImportedCharacterNames();
         updateNextPlayer(currentPlayerTabId);
         updateState();
@@ -4921,7 +4964,7 @@ function doGroupImport() {
             }
         }
     } else {
-        playerDataMap = JSON.parse(value);
+        playerDataMap = takeGroupExport(JSON.parse(value));
         needUpdateCurrentTab = true;
     }
     applyImportedCharacterNames();

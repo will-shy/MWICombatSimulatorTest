@@ -41,6 +41,14 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
   stored already parsed. A profile the user opens anywhere in the game is cached too. A loadout is only
   cached passively while the party page is showing and the character is in the party: the guild
   trial's View Loadout returns the trial loadout, which is a different one.
+- **Which data a member's import uses** (`partyMemberImport`), first that applies:
+  1. their `self` entry, written by that character's own game tab from game state, when its
+     `slotLoadoutId` is the loadout their party slot names now;
+  2. the plugin's saved loadout of that character with that id (your own characters);
+  3. the read loadout + profile.
+  With several of your own characters in the party, each open in its own game tab, every tab writes
+  its own `self` entry to GM storage, so all of them count everywhere and survive a refresh. Their cards
+  get no read buttons ("from its own game tab").
 - **Stale loadout:** `slotLoadoutId` is the member's `partySlotMap[*].characterLoadoutID` when the
   loadout was read. If the slot names a different id now, they changed their party loadout: Read
   loadout shows ⚠ and the member is not complete. Same check for your own `self` entry.
@@ -50,7 +58,16 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
 - **Sim page:** a yellow banner (`#mwi-party-banner`) right after the main page's button row (the one
   with `#darkModeToggle`; page top if missing), not in the plugin panel. It lists every member with
   loaded / no loadout / no profile / loadout changed, and **Load party (ready/total)** fills the sim's
-  players 1–5 in party order through one bulk import; incomplete members are skipped with a toast. ✕
+  players 1–5 in party order through one bulk import; incomplete members are skipped with a toast.
+  Every member's set gets the party's zone (`actionHrid`) and no `simulationTime` (the page's duration
+  stays); after the import the zone and difficulty selects are set to the party's zone and tier when
+  the zone is in the zone list (a dungeon is skipped). ✕
   hides it until the snapshot changes (`localStorage` `mwiPartyBannerHiddenAt`).
+- **Duration:** the plugin's fallback `simulationTime` for its own loadouts is 100 (the game has none),
+  matching the sim page's default.
+- **Group export / share** (sim page, `src/main.js`): the group JSON carries `zone` and `difficultyTier`
+  beside the player slots `"1"`..`"5"`. Import (and opening a share link) applies both and writes the
+  zone into every player's set, since a player's own `zone` is applied whenever their tab opens.
+  `playerDataMap` itself only holds the player slots; exports without the two keys still load.
 - **Separate from slot bindings.** Load party only fills the sim's import inputs and clicks Import; it
   never reads or writes the plugin panel's slot bindings.

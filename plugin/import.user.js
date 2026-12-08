@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         [战斗模拟器]配装导入
-// @version      1.8.8
+// @version      1.8.9
 // @description  配装导入模拟器
 // @author       AstroV GPT DiamondMoo willshy
 // @match        https://www.milkywayidle.com/*
@@ -165,6 +165,7 @@ const I18N = {
     partyNoLoadout: "{name} has no party loadout selected",
     partySelfLive: "Your party loadout (from the game)",
     partySelfNoLoadout: "Select a party loadout first",
+    partyOwnLive: "Your character (from its own game tab)",
     partyLabel: "Party",
     partyLoad: "Load party",
     partyLoaded: "Loaded {n} party member(s)",
@@ -254,6 +255,7 @@ const I18N = {
     partyNoLoadout: "{name} 没有选择组队配装",
     partySelfLive: "自己的组队配装（直接读取游戏）",
     partySelfNoLoadout: "请先选择组队配装",
+    partyOwnLive: "自己的角色（来自它自己的游戏页）",
     partyLabel: "队伍",
     partyLoad: "载入队伍",
     partyLoaded: "已载入 {n} 名队员",
@@ -579,7 +581,7 @@ function convertStateToLoadoutJson(state, characterID, loadout) {
   const abilities = parseAbilitiesFromMap(loadout.abilityMap || {}, state.characterAbilityMap || {});
   const triggerMap = Object.assign({}, loadout.abilityCombatTriggersMap || {}, loadout.consumableCombatTriggersMap || {});
   const zone = state.zone || loadout.zone || "/actions/combat/fly";
-  const simulationTime = String(loadout.simulationTime || state.simulationTime || 24);
+  const simulationTime = String(loadout.simulationTime || state.simulationTime || 100);
   const houseRooms = parseHouseRooms(state.characterHouseRoomDict || {});
   const combatLevels = parseCombatLevels(state.characterSkillMap || {});
   const charMeta = state.character || {};
@@ -1111,21 +1113,22 @@ function partyMembersFrom(partyInfo) {
   }));
 }
 
-// 一个队员的导入数据。自己优先用本地读到的那套配装（队伍位选的那套，数据最全）；
-// 别人（或自己的配装没读到）用缓存的配装 + 资料，配装过期了就不算。
-function partyMemberImport(all, member, selfId) {
-  if (selfId != null && String(member.characterID) === String(selfId)) {
-    // 游戏页直接从游戏 state 拼出来的自己那套（partyTick 写进缓存的 self）。
-    const live = partySharedCache[String(selfId)]?.self;
-    if (live?.data && String(live.slotLoadoutId) === String(member.characterLoadoutID)) return { data: live.data };
-    const char = all?.[String(selfId)];
-    const lo = member.characterLoadoutID ? char?.loadouts?.[member.characterLoadoutID] : null;
-    if (lo) return { data: convertLoadoutToImportFormat(lo.data, char.triggerMap || {}) };
-  }
+// 一个队员的导入数据，按这个顺序取：
+// 1. self：这个角色自己的游戏页（可能是别的标签页）从游戏 state 拼出来的组队配装；
+// 2. 插件读到过的这个角色的配装（队伍位选的那套）；
+// 3. 读取的配装 + 资料。
+// 同一浏览器里开了好几个自己的角色时，各标签页写各自的 self，都存在油猴存储里，刷新也不丢。
+// 配装 id 和队伍位上的对不上（换过组队配装）就不算。
+function partyMemberImport(all, member) {
+  const key = String(member.characterID);
+  const live = partySharedCache[key]?.self;
+  if (live?.data && member.characterLoadoutID != null && String(live.slotLoadoutId) === String(member.characterLoadoutID)) return { data: live.data, source: "live" };
+  const char = all?.[key];
+  const lo = member.characterLoadoutID ? char?.loadouts?.[member.characterLoadoutID] : null;
+  if (lo) return { data: convertLoadoutToImportFormat(lo.data, char.triggerMap || {}), source: "own" };
   if (partyLoadoutStale(member.characterID, member.characterLoadoutID)) return null;
   const data = buildPartyMemberImport(member.characterID);
-  if (!data) return null;
-  return { data };
+  return data ? { data, source: "read" } : null;
 }
 
 // 游戏主组件：沿 React fiber 往上找带 handleViewLoadout 的那个，它的 state 里有
@@ -1294,15 +1297,18 @@ function decoratePartyCards(slotsAll, selfId, all) {
     const isSelf = selfId != null && key === String(selfId);
     const entry = partySharedCache[key] || {};
     const stale = partyLoadoutStale(member.characterID, member.characterLoadoutID);
-    const importable = partyMemberImport(all, member, selfId);
+    const importable = partyMemberImport(all, member);
     const [label, loBtn, prBtn, cpBtn] = g.querySelectorAll(".mwi-party-name, .mwi-party-btn");
     const note = g.querySelector(".mwi-party-note");
     label.textContent = member.name;
-    // 自己的数据直接从游戏 state 取，不用读；没选组队配装时提示一下。
-    loBtn.style.display = isSelf ? "none" : "";
-    prBtn.style.display = isSelf ? "none" : "";
-    note.textContent = isSelf ? (importable ? t("partySelfLive") : t("partySelfNoLoadout")) : "";
-    note.style.display = isSelf ? "" : "none";
+    // 自己（或别的标签页里自己的角色）的数据直接从游戏 state 取，不用读；
+    // 当前角色没选组队配装时提示一下。
+    const ownData = importable && importable.source !== "read";
+    const hideRead = isSelf || ownData;
+    loBtn.style.display = hideRead ? "none" : "";
+    prBtn.style.display = hideRead ? "none" : "";
+    note.textContent = isSelf ? (importable ? t("partySelfLive") : t("partySelfNoLoadout")) : (ownData ? t("partyOwnLive") : "");
+    note.style.display = note.textContent ? "" : "none";
     loBtn.textContent = t("partyReadLoadout") + (entry.loadout ? (stale ? " ⚠" : " ✓") : "");
     loBtn.classList.toggle("done", !!entry.loadout && !stale);
     loBtn.classList.toggle("stale", stale);
@@ -1322,7 +1328,7 @@ function decoratePartyCards(slotsAll, selfId, all) {
       try { await requestPartyData("profile", member); } finally { prBtn.disabled = false; schedulePartyTick(); }
     };
     cpBtn.onclick = async () => {
-      const r = partyMemberImport(await loadAllData(), member, selfId);
+      const r = partyMemberImport(await loadAllData(), member);
       if (!r) return;
       try {
         await navigator.clipboard.writeText(JSON.stringify(r.data));
@@ -1423,8 +1429,15 @@ async function loadPartyIntoSimulator() {
   const picked = {};
   const missing = [];
   snap.members.slice(0, 5).forEach((m, i) => {
-    const r = partyMemberImport(all, m, snap.selfId);
-    if (r) picked[i + 1] = { ...r, name: m.name };
+    const r = partyMemberImport(all, m);
+    if (r) {
+      // 队伍的战斗区域写进每个人的数据（模拟器切换玩家页时按各自的 zone 设置区域）；
+      // 模拟时长不带，用模拟器页上的。
+      const data = { ...r.data };
+      delete data.simulationTime;
+      if (snap.actionHrid) data.zone = snap.actionHrid; else delete data.zone;
+      picked[i + 1] = { data, name: m.name };
+    }
     else missing.push(m.name || "#" + m.characterID);
   });
   if (!Object.keys(picked).length) { showToast(t("partyMissing", { names: missing.join(", ") })); return 0; }
@@ -1440,15 +1453,30 @@ async function loadPartyIntoSimulator() {
   if (allInput) setInputValue(allInput, "");
   const groupTab = $("#group-combat-tab");
   if (groupTab && !groupTab.classList.contains("active")) groupTab.click();
-  setTimeout(() => $("#buttonImportSet")?.click(), 150);
+  setTimeout(() => {
+    $("#buttonImportSet")?.click();
+    applyPartyZoneToSimulator(snap);
+  }, 150);
   const n = Object.keys(picked).length;
   showToast(missing.length ? t("partyLoaded", { n }) + " · " + t("partyMissing", { names: missing.join(", ") }) : t("partyLoaded", { n }));
   return n;
 }
 
+// 队伍的区域和难度：区域列表里有这个区域才设（地下城等不在列表里的跳过）。
+function applyPartyZoneToSimulator(snap) {
+  const pick = (sel, value) => {
+    if (!sel || value == null) return false;
+    const ok = Array.from(sel.options).some(o => o.value === String(value) && !o.disabled);
+    if (ok) { sel.value = String(value); sel.dispatchEvent(new Event("change", { bubbles: true })); }
+    return ok;
+  };
+  if (!pick(document.getElementById("selectZone"), snap?.actionHrid)) return;
+  pick(document.getElementById("selectDifficulty"), snap?.difficultyTier);
+}
+
 // 一个队员现在的状态：ready / noLoadout / stale / noProfile。
 function partyMemberState(all, member, selfId) {
-  if (partyMemberImport(all, member, selfId)) return "ready";
+  if (partyMemberImport(all, member)) return "ready";
   const entry = partySharedCache[String(member.characterID)];
   if (!entry?.loadout) return "noLoadout";
   if (partyLoadoutStale(member.characterID, member.characterLoadoutID)) return "stale";
