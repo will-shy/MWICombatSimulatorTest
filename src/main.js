@@ -25,6 +25,7 @@ import shrineDetailMap from "./combatsimulator/data/shrineDetailMap.json"
 
 import { computeRecoverStats, REGEN_TICK_SECONDS } from "./recoverStats.js";
 import { saveShare, loadShare, shareUrl, shareKeyFromUrl, showToast } from "./shareLink.js";
+import { initQuickSelect } from "./quickSelect.js";
 
 import patchNote from "../patchNote.json";
 
@@ -3512,8 +3513,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const player5Input = document.getElementById('player5');
 
     function addPlayers() {
-        player4Input.parentElement.style.display = 'block';
-        player5Input.parentElement.style.display = 'block';
+        player4Input.parentElement.style.display = '';
+        player5Input.parentElement.style.display = '';
     }
 
     function removePlayers() {
@@ -3678,20 +3679,17 @@ function initCombatScrollToggles() {
         const playerInput = document.getElementById("player" + j);
         if (!playerInput) continue;
 
-        const wrap = createElement("span", "form-check form-check-inline ms-3 mb-0");
+        // One row per player: the player tick and name on the left, its scrolls tick on the right,
+        // under a single "Combat scrolls" header (added below).
+        const row = playerInput.parentElement;
+        row.classList.add("player-row");
         const input = document.createElement("input");
-        input.className = "form-check-input";
+        input.className = "form-check-input combat-scrolls-toggle";
         input.type = "checkbox";
         input.id = "combatScrollsPlayer" + j;
         input.checked = saved.has(j);
-        const label = document.createElement("label");
-        label.className = "form-check-label small";
-        label.setAttribute("for", input.id);
-        label.setAttribute("data-i18n", "personalBuffs.combatScrolls");
-        label.textContent = "Combat scrolls";
-        label.title = "Damage, critical rate and attack speed seals (cast speed for a magic weapon)";
-        wrap.append(input, label);
-        playerInput.parentElement.appendChild(wrap);
+        input.title = "Damage, critical rate and attack speed seals (cast speed for a magic weapon)";
+        row.appendChild(input);
 
         input.addEventListener("change", () => {
             const on = [];
@@ -3700,6 +3698,17 @@ function initCombatScrollToggles() {
             }
             localStorage.setItem(COMBAT_SCROLLS_KEY, JSON.stringify(on));
         });
+    }
+
+    const firstRow = document.querySelector("#playerCheckBox .player-row");
+    if (firstRow) {
+        const header = createElement("div", "player-row small text-muted");
+        const spacer = createElement("span", "flex-grow-1");
+        const title = createElement("span", "");
+        title.setAttribute("data-i18n", "personalBuffs.combatScrolls");
+        title.textContent = i18next.t("personalBuffs.combatScrolls", { defaultValue: "Combat scrolls" });
+        header.append(spacer, title);
+        firstRow.before(header);
     }
 }
 
@@ -5667,6 +5676,7 @@ initDrinksSection();
 initAbilitiesSection();
 initZones();
 initDungeons();
+initQuickSelect();
 initLabyrinth();
 initTriggerModal();
 initSimulationControls();

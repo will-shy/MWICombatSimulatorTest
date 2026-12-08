@@ -97,6 +97,25 @@
     "or": "或",
     "import": "导入",
     "exportGroupSolo": "导出",
+    "quickSelect": {
+        "zoneShort": {
+            "smelly_planet": "臭",
+            "swamp_planet": "沼",
+            "aqua_planet": "海",
+            "jungle_planet": "丛",
+            "gobo_planet": "哥",
+            "planet_of_the_eyes": "眼",
+            "sorcerers_tower": "法",
+            "bear_with_it": "熊",
+            "golem_cave": "石",
+            "twilight_zone": "暮",
+            "infernal_abyss": "地",
+            "dragon_planet": "龙"
+        },
+        "hours": "{{count}}小时",
+        "doubleDuration": "时长翻倍",
+        "selectAllPlayers": "全选"
+    },
     "share": {
         "button": "分享",
         "title": "分享队伍",
