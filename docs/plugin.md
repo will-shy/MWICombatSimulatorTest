@@ -56,15 +56,20 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
   with `#darkModeToggle`; page top if missing), not in the plugin panel. It lists every member with
   loaded / no loadout / no profile / loadout changed, and **Load party (ready/total)** fills the sim's
   players 1–5 in party order through one bulk import; incomplete members are skipped with a toast.
-  Every member's set gets the party's zone (`actionHrid`) and no `simulationTime` (the page's duration
-  stays); after the import the zone and difficulty selects are set to the party's zone and tier when
-  the zone is in the zone list (a dungeon is skipped).
+  No member's set carries `simulationTime` (the page's duration stays). A regular zone is written into
+  every member's set as `zone`; a dungeon is not (a player's `zone` goes into the zone list on every tab
+  switch, and a dungeon hrid there blanks it). After the import: a dungeon turns **Sim Dungeon**
+  (`#simDungeonToggle`) on, through its own change event, which also ticks all five players, and picks
+  it in `#selectDungeon`; a regular zone turns it off and picks the zone. The tier is set last, since
+  dungeon mode disables T3+. A zone in neither list changes nothing.
   It always shows while there is a party snapshot; there is no close button.
 - **Duration:** the plugin's fallback `simulationTime` for its own loadouts is 100 (the game has none),
   matching the sim page's default.
 - **Group export / share** (sim page, `src/main.js`): the group JSON carries `zone` and `difficultyTier`
-  beside the player slots `"1"`..`"5"`. Import (and opening a share link) applies both and writes the
-  zone into every player's set, since a player's own `zone` is applied whenever their tab opens.
+  beside the player slots `"1"`..`"5"`; with Sim Dungeon on, `zone` is the dungeon. Import (and opening
+  a share link) applies them the same way as Load party: a dungeon turns Sim Dungeon on and picks it; a
+  zone turns it off, picks it and is written into every player's set (a player's own `zone` is applied
+  whenever their tab opens).
   `playerDataMap` itself only holds the player slots; exports without the two keys still load.
 - **Separate from slot bindings.** Load party only fills the sim's import inputs and clicks Import; it
   never reads or writes the plugin panel's slot bindings.

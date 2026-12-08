@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         [战斗模拟器]配装导入
-// @version      1.8.10
+// @version      1.8.11
 // @description  配装导入模拟器
 // @author       AstroV GPT DiamondMoo willshy
 // @match        https://www.milkywayidle.com/*
@@ -1427,7 +1427,8 @@ async function loadPartyIntoSimulator() {
       // 模拟时长不带，用模拟器页上的。
       const data = { ...r.data };
       delete data.simulationTime;
-      if (snap.actionHrid) data.zone = snap.actionHrid; else delete data.zone;
+      // 地下城不在区域列表里，写进 zone 会把区域下拉框弄空，只在普通区域时写。
+      if (snap.actionHrid && simHasOption("selectZone", snap.actionHrid)) data.zone = snap.actionHrid; else delete data.zone;
       picked[i + 1] = { data, name: m.name };
     }
     else missing.push(m.name || "#" + m.characterID);
@@ -1454,16 +1455,28 @@ async function loadPartyIntoSimulator() {
   return n;
 }
 
-// 队伍的区域和难度：区域列表里有这个区域才设（地下城等不在列表里的跳过）。
+function simHasOption(id, value) {
+  const sel = document.getElementById(id);
+  return !!sel && value != null && Array.from(sel.options).some(o => o.value === String(value) && !o.disabled);
+}
+
+// 队伍的区域和难度。地下城：打开"模拟地下城"再选它；普通区域：关掉再选区域。
+// 难度最后设：地下城模式会禁用 T3 以上。两边都没有这个区域就什么都不改。
 function applyPartyZoneToSimulator(snap) {
-  const pick = (sel, value) => {
-    if (!sel || value == null) return false;
-    const ok = Array.from(sel.options).some(o => o.value === String(value) && !o.disabled);
-    if (ok) { sel.value = String(value); sel.dispatchEvent(new Event("change", { bubbles: true })); }
-    return ok;
+  const hrid = snap?.actionHrid;
+  const set = (id, value) => {
+    const sel = document.getElementById(id);
+    sel.value = String(value);
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
   };
-  if (!pick(document.getElementById("selectZone"), snap?.actionHrid)) return;
-  pick(document.getElementById("selectDifficulty"), snap?.difficultyTier);
+  const dungeonMode = on => {
+    const toggle = document.getElementById("simDungeonToggle");
+    if (toggle && toggle.checked !== on) { toggle.checked = on; toggle.dispatchEvent(new Event("change", { bubbles: true })); }
+  };
+  if (simHasOption("selectDungeon", hrid)) { dungeonMode(true); set("selectDungeon", hrid); }
+  else if (simHasOption("selectZone", hrid)) { dungeonMode(false); set("selectZone", hrid); }
+  else return;
+  if (simHasOption("selectDifficulty", snap.difficultyTier)) set("selectDifficulty", snap.difficultyTier);
 }
 
 // 一个队员现在的状态：ready / noLoadout / stale / noProfile。
