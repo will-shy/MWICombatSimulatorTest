@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         [战斗模拟器]配装导入
-// @version      1.8.11
+// @version      1.8.12
 // @description  配装导入模拟器
 // @author       AstroV GPT DiamondMoo willshy
 // @match        https://www.milkywayidle.com/*
@@ -1449,6 +1449,10 @@ async function loadPartyIntoSimulator() {
   setTimeout(() => {
     $("#buttonImportSet")?.click();
     applyPartyZoneToSimulator(snap);
+    // 切换地下城模式会勾上（或清空）全部玩家，最后只勾载入了的那几个。
+    document.querySelectorAll(".player-checkbox").forEach(box => {
+      box.checked = !!picked[Number(box.id.replace("player", ""))];
+    });
   }, 150);
   const n = Object.keys(picked).length;
   showToast(missing.length ? t("partyLoaded", { n }) + " · " + t("partyMissing", { names: missing.join(", ") }) : t("partyLoaded", { n }));
