@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         [战斗模拟器]配装导入
-// @version      1.8.6
+// @version      1.8.7
 // @description  配装导入模拟器
 // @author       AstroV GPT DiamondMoo willshy
 // @match        https://www.milkywayidle.com/*
@@ -14,6 +14,8 @@
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @grant        GM_addValueChangeListener
+// @grant        unsafeWindow
+// @run-at       document-start
 // @license      MIT
 // @namespace    http://tampermonkey.net/
 // @downloadURL https://raw.githubusercontent.com/will-shy/MWICombatSimulatorTest/prod/plugin/import.user.js
@@ -2124,4 +2126,80 @@ async function main() {
   } catch (e) { console.error("Main init error:", e) }
 }
 
-main();
+
+// ---------------------------------------------------------------- 游戏 socket 调试日志
+// 先做调查用：记下组队/配装/资料相关的收发消息，好确认组队页查看队友配装时
+// view_loadout 用的 context，以及哪条消息带队伍成员列表。之后读队友配装也走这个钩子。
+// 必须在游戏建 socket 之前装上，所以脚本是 document-start；油猴沙箱里的 window
+// 不是页面的 window，要改 unsafeWindow.WebSocket。
+// 用法：游戏页控制台里 __mwiSocketLog.types() 看收到过哪些消息类型，
+// copy(__mwiSocketLog.dump()) 把记下的消息复制出来。
+const SOCKET_LOG_MAX = 300;
+const SOCKET_LOG_TYPE_RE = /party|loadout|profile|view_|guild_trial|combat_setup|battle/i;
+
+function hookGameSocket() {
+  const pageWin = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
+  const Orig = pageWin.WebSocket;
+  if (!Orig || Orig.__mwiHooked) return;
+  const entries = [];
+  const typeCounts = {};
+  const push = (dir, type, msg) => {
+    entries.push({ t: new Date().toISOString(), dir, type, msg });
+    if (entries.length > SOCKET_LOG_MAX) entries.shift();
+    console.log(`[MWI socket] ${dir} ${type}`, msg);
+  };
+  const toText = async (data) => {
+    if (typeof data === "string") return data;
+    if (data instanceof ArrayBuffer) return new TextDecoder().decode(data);
+    if (data instanceof Blob) return new TextDecoder().decode(await data.arrayBuffer());
+    return null;
+  };
+  const parse = (text) => {
+    if (!text) return null;
+    const a = text.indexOf("{"), b = text.lastIndexOf("}");
+    if (a < 0 || b <= a) return null;
+    try { return JSON.parse(text.slice(a, b + 1)); } catch { return null; }
+  };
+  const isGameApi = (url) => /api\.milkywayidle(cn)?\.com/.test(url);
+
+  const Hooked = new Proxy(Orig, {
+    construct(target, args) {
+      const ws = new target(...args);
+      if (!isGameApi(String(args[0] ?? ""))) return ws;
+      ws.addEventListener("message", (ev) => {
+        toText(ev.data).then((text) => {
+          const msg = parse(text);
+          const type = msg?.type || msg?.messageType;
+          if (!type) return;
+          typeCounts[type] = (typeCounts[type] || 0) + 1;
+          if (SOCKET_LOG_TYPE_RE.test(type)) push("<<<", type, msg);
+        }).catch(() => { });
+      });
+      const origSend = ws.send.bind(ws);
+      ws.send = function (data) {
+        try {
+          const msg = typeof data === "string" ? parse(data) : null;
+          const type = msg?.type;
+          if (type && SOCKET_LOG_TYPE_RE.test(type)) push(">>>", type, msg);
+        } catch { }
+        return origSend(data);
+      };
+      return ws;
+    },
+  });
+  Hooked.__mwiHooked = true;
+  pageWin.WebSocket = Hooked;
+
+  // 挂到页面上，控制台才拿得到。都返回纯 JSON，避免沙箱对象跨边界的问题。
+  pageWin.__mwiSocketLog = {
+    types: () => JSON.parse(JSON.stringify(typeCounts)),
+    dump: () => JSON.stringify(entries, null, 1),
+    clear: () => { entries.length = 0; },
+  };
+}
+
+if (IS_MILKY) hookGameSocket();
+
+// document-start 时 DOM 还没好，界面和镜像都等 DOMContentLoaded 再做。
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => main(), { once: true });
+else main();
