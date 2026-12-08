@@ -24,6 +24,7 @@ import labyrinthUpgradeDetailMap from "./combatsimulator/data/labyrinthUpgradeDe
 import shrineDetailMap from "./combatsimulator/data/shrineDetailMap.json"
 
 import { computeRecoverStats, REGEN_TICK_SECONDS } from "./recoverStats.js";
+import { saveShare, loadShare, shareUrl, shareKeyFromUrl, showToast } from "./shareLink.js";
 
 import patchNote from "../patchNote.json";
 
@@ -4732,6 +4733,66 @@ function doGroupExport() {
     }
 }
 
+// #region Share link
+
+function initShareModal() {
+    const urlInput = document.getElementById("shareURLText");
+    const createButton = document.getElementById("buttonCreateShareURL");
+    const copyButton = document.getElementById("buttonCopyShareURL");
+
+    document.getElementById("shareModal").addEventListener("show.bs.modal", () => {
+        urlInput.value = "";
+        copyButton.disabled = true;
+    });
+
+    createButton.addEventListener("click", async () => {
+        savePreviousPlayer(currentPlayerTabId);
+        createButton.disabled = true;
+        try {
+            const key = await saveShare(JSON.stringify(playerDataMap));
+            urlInput.value = shareUrl(key);
+            urlInput.scrollLeft = urlInput.scrollWidth;
+            copyButton.disabled = false;
+            showToast(i18next.t("common:share.created"), "success");
+        } catch (err) {
+            console.error("Share failed:", err);
+            showToast(i18next.t("common:share.createFailed") + " " + err.message, "error");
+        } finally {
+            createButton.disabled = false;
+        }
+    });
+
+    copyButton.addEventListener("click", () => {
+        navigator.clipboard.writeText(urlInput.value)
+            .then(() => showToast(i18next.t("common:share.copied"), "success"))
+            .catch(() => showToast(i18next.t("common:share.copyFailed"), "error"));
+    });
+}
+
+// Opening a ?textdb=<key> link loads that group, then fetches prices.
+async function applySharedGroupFromUrl() {
+    const key = shareKeyFromUrl();
+    if (!key) return;
+    try {
+        const text = await loadShare(key);
+        if (!text.trim()) {
+            showToast(i18next.t("common:share.notFound"), "error");
+            return;
+        }
+        playerDataMap = JSON.parse(text);
+        updateNextPlayer(currentPlayerTabId);
+        updateState();
+        updateUI();
+        showToast(i18next.t("common:share.loaded"), "success");
+        fetchPrices();
+    } catch (err) {
+        console.error("Loading shared group failed:", err);
+        showToast(i18next.t("common:share.loadFailed"), "error");
+    }
+}
+
+// #endregion
+
 function doSoloExport() {
     let zoneSelect = document.getElementById("selectZone");
     let simulationTimeInput = document.getElementById("inputSimulationTime");
@@ -5583,6 +5644,7 @@ initSimulationControls();
 initEquipmentSetsModal();
 initErrorHandling();
 initImportExportModal();
+initShareModal();
 initRecoverStatsModal();
 initDamageDoneTaken();
 initPatchNotes();
@@ -5594,3 +5656,6 @@ updateUI();
 
 // If the Group Battle page handed off a preset to import, apply it now.
 applyPendingSoloImport();
+
+// If the page was opened from a share link, load that group.
+applySharedGroupFromUrl();

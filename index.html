@@ -771,6 +771,12 @@
                                 </button>
                             </div>
                             <div class="col-md-auto">
+                                <button id="buttonShare" class="btn btn-primary" type="button"
+                                    data-bs-toggle="modal" data-bs-target="#shareModal" data-i18n="common:share.button">
+                                    Share
+                                </button>
+                            </div>
+                            <div class="col-md-auto">
                                 <button id="buttonRecoverStats" class="btn btn-primary" type="button"
                                     data-bs-toggle="modal" data-bs-target="#recoverStatsModal"
                                     data-i18n="common:recoverStats.button">
@@ -1778,6 +1784,26 @@
         </div>
         <!-- endregion -->
     </div>    
+    <div class="modal" id="shareModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" data-i18n="common:share.title">Share Group</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2" data-i18n="common:share.hint">Creates a link that loads the current group. Anyone with the link can see it.</p>
+                    <input type="text" id="shareURLText" class="form-control" readonly
+                        data-i18n-placeholder="common:share.placeholder" placeholder="The share link appears here" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" id="buttonCreateShareURL" data-i18n="common:share.create">Create Link</button>
+                    <button type="button" class="btn btn-success" id="buttonCopyShareURL" disabled data-i18n="common:share.copy">Copy Link</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="common:controls.close">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
         <!-- Wipe Events Modal -->
     <div class="modal fade" id="WipeEventsModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl">
