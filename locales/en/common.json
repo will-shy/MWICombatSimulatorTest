@@ -81,7 +81,7 @@
     "labySuccessRate": "Labyrinth Success Rate",
     "labyAttemptCount": "Labyrinth Attempt Count"
   },
-  "selectPlayer": "SelectPlayer",
+  "selectPlayer": "Select Players",
   "selectAllOrNot": "Select / Deselect All",
   "simulationOption": "Simulation Option",
   "simAllZones": "Sim All Zones",
@@ -99,6 +99,25 @@
   "or": "OR",
   "import": "Import",
   "exportGroupSolo": "Export Group/Solo",
+  "quickSelect": {
+    "zoneShort": {
+      "smelly_planet": "Smelly",
+      "swamp_planet": "Swamp",
+      "aqua_planet": "Aqua",
+      "jungle_planet": "Jungle",
+      "gobo_planet": "Gobo",
+      "planet_of_the_eyes": "Eyes",
+      "sorcerers_tower": "Sorcerer",
+      "bear_with_it": "Bears",
+      "golem_cave": "Golem",
+      "twilight_zone": "Twilight",
+      "infernal_abyss": "Abyss",
+      "dragon_planet": "Dragon"
+    },
+    "hours": "{{count}}h",
+    "doubleDuration": "Double the duration",
+    "selectAllPlayers": "Select all"
+  },
   "share": {
     "button": "Share",
     "title": "Share Group",

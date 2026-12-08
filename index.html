@@ -108,6 +108,27 @@
             color: #f0f0f0;
         }
 
+        /* Select Players: tick and name on the left, combat scrolls tick on the right. */
+        #playerCheckBox .player-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        #playerCheckBox .player-row .form-check-label {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        #playerCheckBox .player-row .player-checkbox {
+            flex: none;
+        }
+        #playerCheckBox .combat-scrolls-toggle {
+            flex: none;
+            margin: 0 0.25rem 0 0;
+        }
+
         .outlined-box {
             border: 1px solid #ccc; /* Border color */
             border-radius: 4px; /* Rounded corners */
