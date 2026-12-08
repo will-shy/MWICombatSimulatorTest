@@ -6,10 +6,15 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
 
 ## Party loadouts (game party page → sim "Load party")
 
-- **Buttons:** a row is added right after the game's party card container (`div.Party_partySlots__*`,
-  not `FindParty_*`, edit-mode cards skipped), one group per member, absolutely positioned under its
-  card (cards on more than one line: a plain list with names). Card order is `partySlotMap` order,
-  empty slots included; the card's `CharacterName_name` text double-checks the member.
+- **Buttons:** a row is added right after the game's party card container (the element whose class
+  starts with `Party_partySlots__`; `FindParty_*` is the find-party page and is ignored), one group per
+  member, absolutely positioned under its card (cards on more than one line: a plain list with names).
+  - **Cards:** every element in the container whose class starts with `Party_partySlot__` (so not
+    `Party_partySlots__` or `Party_partySlotMenu__`), outermost only (an occupied card has a wrapper
+    around it, an empty one doesn't, so they are not all direct children), edit-mode cards skipped.
+  - **Card → member:** by the member's name (`partyInfo.sharableCharacterMap`) appearing in the card's
+    text, longest name first. Not by position: the cards are not in `partySlotMap` order. Empty slots
+    have no name and get nothing. The member whose id is `state.character.id` is you.
   - Teammates: **Read loadout**, **Read profile**, and **Copy** only once the import is complete.
   - Yourself: no read buttons. Your entry is built from game state: `characterLoadoutDict` at your
     slot's `characterLoadoutID`, through the same `convertStateToLoadoutJson` + highest-owned-item

@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         [战斗模拟器]配装导入
-// @version      1.8.7
+// @version      1.8.8
 // @description  配装导入模拟器
 // @author       AstroV GPT DiamondMoo willshy
 // @match        https://www.milkywayidle.com/*
@@ -1225,7 +1225,9 @@ function partySlotsContainer() {
 function partyCardsInPage() {
   const box = partySlotsContainer();
   if (!box) return [];
-  return Array.from(box.children).filter(el => hasClass(el, /^Party_partySlot__/) && !hasClass(el, /^Party_editMode__/));
+  // 有人的卡片外面还包着一层（空位卡片没有），所以在整个容器里找，只留最外层的那张。
+  const all = Array.from(box.querySelectorAll('[class*="Party_partySlot__"]')).filter(el => hasClass(el, /^Party_partySlot__/));
+  return all.filter(el => !hasClass(el, /^Party_editMode__/) && !all.some(o => o !== el && o.contains(el)));
 }
 
 function fmtAgo(ts) {
@@ -1261,12 +1263,13 @@ function decoratePartyCards(slotsAll, selfId, all) {
   row.classList.toggle("stacked", stacked);
 
   const wanted = new Set();
-  cards.forEach((card, index) => {
-    // 卡片顺序就是 partySlotMap 的顺序（空位也有卡片）；有名字就再按名字核对一次。
-    const name = card.querySelector('[class*="CharacterName_name"]')?.textContent?.trim();
-    let member = slotsAll[index];
-    if (name && member?.name !== name) member = slotsAll.find(m => m?.name === name) || null;
-    if (!member?.characterID) return;
+  const members = slotsAll.filter(m => m?.characterID && m.name);
+  cards.forEach(card => {
+    // 按卡片上显示的名字找队员（卡片顺序不一定和 partySlotMap 一致）；空位卡片没有名字，跳过。
+    // 名字互相包含时取最长的那个。
+    const text = card.innerText || card.textContent || "";
+    const member = members.filter(m => text.includes(m.name)).sort((a, b) => b.name.length - a.name.length)[0];
+    if (!member) return;
     const key = String(member.characterID);
     wanted.add(key);
     let g = row.querySelector(`.mwi-party-tools[data-char-id="${key}"]`);
