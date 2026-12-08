@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         [战斗模拟器]配装导入
-// @version      1.8.9
+// @version      1.8.10
 // @description  配装导入模拟器
 // @author       AstroV GPT DiamondMoo willshy
 // @match        https://www.milkywayidle.com/*
@@ -177,7 +177,6 @@ const I18N = {
     partyStateNoProfile: "no profile",
     partyStateStale: "loadout changed",
     partyBannerHint: "Read what's missing on the game's party page (Read loadout / Read profile)",
-    partyBannerHide: "Hide until the party changes",
     shrine_force: "Shrine of Force",
     shrine_tempo: "Shrine of Tempo",
     shrine_spirit: "Shrine of Spirit",
@@ -268,7 +267,6 @@ const I18N = {
     partyStateNoProfile: "缺资料",
     partyStateStale: "配装已变更",
     partyBannerHint: "缺的数据请到游戏组队页点「读取配装」「读取资料」",
-    partyBannerHide: "隐藏，队伍变化后再显示",
     shrine_force: "力量神龛",
     shrine_tempo: "节奏神龛",
     shrine_spirit: "精神神龛",
@@ -424,7 +422,6 @@ GM_addStyle(`
 #mwi-party-banner .mwi-pb-load{padding:4px 12px;border-radius:6px;border:1px solid #8a6d00;background:#3a2f00;color:#ffe066;font-weight:700;cursor:pointer}
 #mwi-party-banner .mwi-pb-load:disabled{opacity:.5;cursor:not-allowed}
 #mwi-party-banner .mwi-pb-hint{font-size:12px;opacity:.8}
-#mwi-party-banner .mwi-pb-close{margin-left:auto;cursor:pointer;font-weight:700;padding:0 4px}
 `);
 
 async function getSettings() {
@@ -1480,19 +1477,16 @@ function partyMemberState(all, member, selfId) {
 }
 
 const PARTY_STATE_TEXT = { ready: "partyStateReady", noLoadout: "partyStateNoLoadout", noProfile: "partyStateNoProfile", stale: "partyStateStale" };
-const PARTY_BANNER_HIDDEN_KEY = "mwiPartyBannerHiddenAt";
 
 // 模拟器主页顶部的黄色横幅：队伍成员和各自的数据状态，点按钮载入整支队伍。
-// 点 ✕ 隐藏，直到队伍快照变了（at 变化）再出现。
+// 有队伍快照就一直显示，没有关闭按钮。
 let partyBannerSeq = 0;
 async function renderPartyBanner() {
   if (!IS_SIM_MAIN_PAGE || !document.body) return;
   const seq = ++partyBannerSeq;
   const snap = partySnapshotCache;
   let banner = document.getElementById("mwi-party-banner");
-  let hiddenAt = null;
-  try { hiddenAt = localStorage.getItem(PARTY_BANNER_HIDDEN_KEY); } catch { }
-  if (!snap?.members?.length || (hiddenAt && String(hiddenAt) === String(snap.at))) { banner?.remove(); return; }
+  if (!snap?.members?.length) { banner?.remove(); return; }
   const all = await loadAllData();
   if (seq !== partyBannerSeq) return;
   if (!banner) {
@@ -1533,15 +1527,6 @@ async function renderPartyBanner() {
     hint.textContent = t("partyBannerHint");
     banner.appendChild(hint);
   }
-  const close = document.createElement("span");
-  close.className = "mwi-pb-close";
-  close.textContent = "✕";
-  close.title = t("partyBannerHide");
-  close.onclick = () => {
-    try { localStorage.setItem(PARTY_BANNER_HIDDEN_KEY, String(snap.at)); } catch { }
-    banner.remove();
-  };
-  banner.appendChild(close);
 }
 
 GM_addValueChangeListener(PARTY_SHARED_KEY, async () => {

@@ -58,8 +58,8 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
   players 1–5 in party order through one bulk import; incomplete members are skipped with a toast.
   Every member's set gets the party's zone (`actionHrid`) and no `simulationTime` (the page's duration
   stays); after the import the zone and difficulty selects are set to the party's zone and tier when
-  the zone is in the zone list (a dungeon is skipped). ✕
-  hides it until the snapshot changes (`localStorage` `mwiPartyBannerHiddenAt`).
+  the zone is in the zone list (a dungeon is skipped).
+  It always shows while there is a party snapshot; there is no close button.
 - **Duration:** the plugin's fallback `simulationTime` for its own loadouts is 100 (the game has none),
   matching the sim page's default.
 - **Group export / share** (sim page, `src/main.js`): the group JSON carries `zone` and `difficultyTier`
