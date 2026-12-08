@@ -3642,7 +3642,7 @@ function initSimulationControls() {
 
 // "Combat scrolls" tick per player in Select Players: the player has the damage, critical rate and
 // speed seals up (cast speed for a magic weapon, attack speed otherwise). Sent as `personalBuffs` on
-// the player, so it stacks with the job-wide Personal Buffs; seals already ticked there are skipped.
+// the player; this tick is the page's only way to set seals.
 const COMBAT_SCROLLS_KEY = "combatScrollsPlayers";
 
 function loadCombatScrollPlayers() {
@@ -3659,18 +3659,11 @@ function combatScrollsFor(playerNumber, simPlayer) {
         return [];
     }
     const isMage = simPlayer.combatDetails?.combatStats?.combatStyleHrid === "/combat_styles/magic";
-    const seals = [
+    return [
         "/items/seal_of_damage",
         isMage ? "/items/seal_of_cast_speed" : "/items/seal_of_attack_speed",
         "/items/seal_of_critical_rate",
     ];
-    const jobWide = new Set();
-    if (document.getElementById("personalBuffsToggle").checked) {
-        for (const input of document.getElementById("personalBuffsBox").querySelectorAll("input:checked")) {
-            jobWide.add(input.value);
-        }
-    }
-    return seals.filter((seal) => !jobWide.has(seal));
 }
 
 function initCombatScrollToggles() {
@@ -3791,15 +3784,6 @@ function startSimulation(selectedPlayers) {
         extra.comDrop = Number(document.getElementById("comDropInput").value);
     }
     extra.enableHpMpVisualization = document.getElementById("hpMpVisualizationToggle").checked;
-    extra.personalBuffs = [];
-    if (document.getElementById("personalBuffsToggle").checked) {
-        let personalBuffs = document.getElementById("personalBuffsBox").querySelectorAll("input");
-        for (let buff of personalBuffs) {
-            if (buff.checked) {
-                extra.personalBuffs.push(buff.value);
-            }
-        }
-    }
 
     let simAllZonesToggle = document.getElementById("simAllZoneToggle");
     let simAllSoloToggle = document.getElementById("simAllSoloToggle");
@@ -5564,41 +5548,6 @@ function initExtraBuffSection() {
     }
     comDropToggle.onchange = updateComDrop;
     comDropInput.onchange = updateComDrop;
-
-    // personalBuffs
-    const personalBuffKeys = [
-        "/items/seal_of_combat_drop",
-        "/items/seal_of_attack_speed",
-        "/items/seal_of_cast_speed",
-        "/items/seal_of_damage",
-        "/items/seal_of_critical_rate",
-        "/items/seal_of_wisdom",
-        "/items/seal_of_rare_find",
-    ];
-    const personalBuffsTable = document.getElementById('personalBuffsBox');
-    for (const buff of personalBuffKeys) {
-        const buffDiv = document.createElement('div');
-        buffDiv.className = 'form-check form-switch mb-1';
-        const buffInput = document.createElement('input');
-        buffInput.className = 'form-check-input';
-        buffInput.type = 'checkbox';
-        buffInput.id = buff.split('/').pop() + 'Toggle';
-        buffInput.value = buff;
-        buffDiv.appendChild(buffInput);
-        const buffLabel = document.createElement('label');
-        buffLabel.className = 'form-check-label';
-        buffLabel.setAttribute('for', buffInput.id);
-        buffLabel.innerHTML = buff;
-        buffLabel.setAttribute("data-i18n", "itemNames." +buff);
-        buffDiv.appendChild(buffLabel);
-
-        personalBuffsTable.appendChild(buffDiv);
-    }
-
-    let personalBuffsToggle = document.getElementById("personalBuffsToggle");
-    personalBuffsToggle.onchange = () => {
-        personalBuffsTable.classList.toggle('d-none');
-    }
 
     initCombatScrollToggles();
     
