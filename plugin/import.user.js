@@ -14,8 +14,6 @@
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @grant        GM_addValueChangeListener
-// @grant        unsafeWindow
-// @run-at       document-start
 // @license      MIT
 // @namespace    http://tampermonkey.net/
 // @downloadURL https://raw.githubusercontent.com/will-shy/MWICombatSimulatorTest/prod/plugin/import.user.js
@@ -155,6 +153,24 @@ const I18N = {
     themeFollow: "Follow",
     themeDark: "Dark",
     themeLight: "Light",
+    partyReadLoadout: "Read loadout",
+    partyReadProfile: "Read profile",
+    partyCopy: "Copy",
+    partyReading: "Reading…",
+    partyCopied: "Copied {name}",
+    partyNotRead: "Not read yet",
+    partyLoadoutChanged: "They changed their party loadout since: read it again",
+    partyNoGame: "Can't reach the game page data",
+    partyReadFail: "No reply for {name}",
+    partyNoLoadout: "{name} has no party loadout selected",
+    partyLabel: "Party",
+    partyLoad: "Load party",
+    partyLoaded: "Loaded {n} party member(s)",
+    partyMissing: "Missing loadout or profile: {names}",
+    partyNone: "No party read yet: open the party page in the game",
+    partySharedLoadout: "Party loadout",
+    partyMemberReady: "{name}: ready",
+    partyMemberMissing: "{name}: read loadout and profile on the game's party page",
     shrine_force: "Shrine of Force",
     shrine_tempo: "Shrine of Tempo",
     shrine_spirit: "Shrine of Spirit",
@@ -221,6 +237,24 @@ const I18N = {
     themeFollow: "跟随",
     themeDark: "黑暗",
     themeLight: "明亮",
+    partyReadLoadout: "读取配装",
+    partyReadProfile: "读取资料",
+    partyCopy: "复制",
+    partyReading: "读取中…",
+    partyCopied: "已复制 {name}",
+    partyNotRead: "未读取",
+    partyLoadoutChanged: "队员已换了组队配装，请重新读取",
+    partyNoGame: "读不到游戏页面数据",
+    partyReadFail: "{name} 没有返回数据",
+    partyNoLoadout: "{name} 没有选择组队配装",
+    partyLabel: "队伍",
+    partyLoad: "载入队伍",
+    partyLoaded: "已载入 {n} 名队员",
+    partyMissing: "缺少配装或资料：{names}",
+    partyNone: "还没有读到队伍：请在游戏里打开组队页",
+    partySharedLoadout: "组队配装",
+    partyMemberReady: "{name}：已就绪",
+    partyMemberMissing: "{name}：请在游戏组队页读取配装和资料",
     shrine_force: "力量神龛",
     shrine_tempo: "节奏神龛",
     shrine_spirit: "精神神龛",
@@ -357,6 +391,14 @@ GM_addStyle(`
 }
 #mwi-panel-close{min-width:30px!important;width:30px!important;height:26px!important;padding:0!important}
 #mwi-block-words{width:100%;min-height:72px;resize:vertical;box-sizing:border-box}
+.mwi-party-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:4px}
+.mwi-party-btn{font-size:11px;line-height:1.3;padding:2px 6px;border-radius:4px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.35);color:inherit;cursor:pointer;white-space:nowrap}
+.mwi-party-btn:disabled{opacity:.6;cursor:wait}
+.mwi-party-btn.done{border-color:#4caf50}
+.mwi-party-btn.stale{border-color:#e0a030}
+.mwi-party-btn.copy{background:#3f7f5f;border-color:#4caf50;color:#fff}
+#mwi-party-row{display:none;align-items:center;justify-content:space-between;gap:8px;font-size:12px !important}
+#mwi-party-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 `);
 
 async function getSettings() {
@@ -880,6 +922,12 @@ function setSlotBinding(slot, binding) {
 
 // 按 id 找；游戏里重建过的配装 id 会变，退回按同名找。
 function resolveSlotBinding(all, binding) {
+  // 队友的绑定：数据在组队缓存里（配装 + 资料），不在自己的角色存储里。
+  if (binding?.shared) {
+    const data = buildPartyMemberImport(binding.charId);
+    if (!data) return null;
+    return { char: { characterMeta: { name: data.characterName || binding.charName }, triggerMap: {} }, lo: { id: "party", name: t("partySharedLoadout"), data } };
+  }
   const char = binding && all[binding.charId];
   if (!char?.loadouts) return null;
   const los = Object.values(char.loadouts);
@@ -922,6 +970,372 @@ async function loadBoundSlotsIntoSimulator() {
   setTimeout(() => $("#buttonImportSet")?.click(), 150);
   return loaded;
 }
+
+// ---------------------------------------------------------------- 组队页：读取队友配装
+// 游戏组队页每张队员卡片下面加按钮：读取配装、读取资料，两样都齐了才出现"复制"。
+// 读取调用游戏自己的处理函数（和队员菜单里的"查看配装"/"资料"是同一个），游戏把回复
+// 放进主组件 state 的 sharableLoadout / sharableProfile，这里轮询取回。
+// 规则：配装只认 loadout_shared（context "party"，即队员当前选的组队配装）；资料只取
+// 战斗等级、房屋、神龛、成就，资料里的装备/技能/消耗品/触发器一律不用（那是他此刻
+// 身上的，常常是采集装）。两样都按角色 id 缓存在油猴存储里，模拟器页"载入队伍"从这里取。
+const PARTY_SHARED_KEY = "mwi_party_shared_v1";
+const PARTY_SNAPSHOT_KEY = "mwi_party_snapshot_v1";
+const PARTY_VIEW_CONTEXT = "party";
+const PARTY_REPLY_TIMEOUT_MS = 6000;
+let partySharedCache = {};
+let partySnapshotCache = null;
+
+async function loadPartyCaches() {
+  partySharedCache = safeJSONParse(await GM_getValue(PARTY_SHARED_KEY, "{}"), {}) || {};
+  partySnapshotCache = safeJSONParse(await GM_getValue(PARTY_SNAPSHOT_KEY, "null"), null);
+}
+
+async function savePartyShared(charId, patch) {
+  const all = safeJSONParse(await GM_getValue(PARTY_SHARED_KEY, "{}"), {}) || {};
+  const key = String(charId);
+  all[key] = Object.assign({}, all[key], patch);
+  partySharedCache = all;
+  await GM_setValue(PARTY_SHARED_KEY, JSON.stringify(all));
+}
+
+// 战斗用的饮料都是咖啡或茶。
+const isDrinkHrid = hrid => /_(coffee|tea)$/.test(String(hrid));
+
+// loadout_shared 顶层没有角色 id，只有各条装备/技能/消耗品上带着 characterID。
+function sharedLoadoutCharId(lo) {
+  const rows = [...Object.values(lo?.wearableItemMap || {}), ...(lo?.equippedAbilities || []), ...(lo?.combatConsumables || [])];
+  return rows.find(r => r?.characterID)?.characterID ?? null;
+}
+
+function sharedProfileCharId(p) {
+  return p?.sharableCharacter?.id ?? (p?.characterSkills || []).find(s => s?.characterID)?.characterID ?? null;
+}
+
+// 转成和自己角色配装一样的形状（convertStateToLoadoutJson 的输出）。
+function parseSharedLoadout(lo) {
+  if (!lo || lo.hasLoadout === false) return null;
+  const equipment = Object.values(lo.wearableItemMap || {})
+    .filter(i => i?.itemHrid && i.itemLocationHrid)
+    .map(i => ({ itemLocationHrid: i.itemLocationHrid, itemHrid: i.itemHrid, enhancementLevel: Number(i.enhancementLevel) || 0 }));
+  // slotNumber 1 是特殊技能位，对应模拟器的第 0 格。
+  const abilities = Array.from({ length: 5 }, () => ({ abilityHrid: "", level: "1" }));
+  const abilityLevels = {};
+  for (const a of lo.equippedAbilities || []) {
+    const idx = Number(a?.slotNumber) - 1;
+    if (!a?.abilityHrid || idx < 0 || idx > 4) continue;
+    const level = Number(a.level) || 1;
+    abilities[idx] = { abilityHrid: a.abilityHrid, level: String(level) };
+    abilityLevels[a.abilityHrid] = level;
+  }
+  const foods = [], drinks = [];
+  for (const c of lo.combatConsumables || []) {
+    if (c?.itemHrid) (isDrinkHrid(c.itemHrid) ? drinks : foods).push(c.itemHrid);
+  }
+  if (!equipment.length && !Object.keys(abilityLevels).length) return null;
+  const slots3 = list => Array.from({ length: 3 }, (_, i) => ({ itemHrid: list[i] || "" }));
+  return {
+    equipment,
+    abilities,
+    abilityLevels,
+    food: { "/action_types/combat": slots3(foods) },
+    drinks: { "/action_types/combat": slots3(drinks) },
+    triggerMap: Object.assign({}, lo.abilityCombatTriggersMap || {}, lo.consumableCombatTriggersMap || {})
+  };
+}
+
+function parseSharedProfile(p) {
+  if (!p) return null;
+  const skills = {};
+  for (const s of p.characterSkills || []) if (s?.skillHrid) skills[s.skillHrid] = { level: s.level };
+  const buffs = {};
+  for (const [k, v] of Object.entries(p.guildBuffLevelMap || {})) buffs[k] = { level: v };
+  const achievements = {};
+  for (const a of p.characterAchievements || []) if (a?.achievementHrid) achievements[a.achievementHrid] = !!a.isCompleted;
+  return {
+    name: p.sharableCharacter?.name || "",
+    levels: parseCombatLevels(skills),
+    houseRooms: parseHouseRooms(p.characterHouseRoomMap || {}),
+    guildShrine: parseCharacterGuildBuffDict(buffs),
+    achievements
+  };
+}
+
+// 队友的导入数据：配装 + 资料都在才拼得出来。guildShrine 和 abilityLevels 必须带上，
+// 否则 convertLoadoutToImportFormat 会拿当前页面（自己）的值补上。
+function buildPartyMemberImport(charId) {
+  const entry = partySharedCache[String(charId)];
+  const lo = entry?.loadout?.data, pr = entry?.profile?.data;
+  if (!lo || !pr) return null;
+  return {
+    player: { ...pr.levels, equipment: lo.equipment },
+    food: lo.food,
+    drinks: lo.drinks,
+    abilities: lo.abilities,
+    triggerMap: lo.triggerMap,
+    achievements: pr.achievements,
+    houseRooms: pr.houseRooms,
+    guildShrine: pr.guildShrine,
+    abilityLevels: lo.abilityLevels,
+    characterName: pr.name || entry.name || ""
+  };
+}
+
+// 读配装时记下他队伍位上的 characterLoadoutID；之后这个 id 变了，说明他换了组队配装。
+function partyLoadoutStale(charId, currentLoadoutId) {
+  const saved = partySharedCache[String(charId)]?.loadout?.slotLoadoutId;
+  return saved != null && currentLoadoutId != null && String(saved) !== String(currentLoadoutId);
+}
+
+function partyMembersFrom(partyInfo) {
+  if (!partyInfo?.partySlotMap) return [];
+  return Object.values(partyInfo.partySlotMap).filter(s => s?.characterID).map(s => ({
+    characterID: s.characterID,
+    characterLoadoutID: s.characterLoadoutID || null,
+    name: partyInfo.sharableCharacterMap?.[s.characterID]?.name || ""
+  }));
+}
+
+// 一个队员的导入数据。自己优先用本地读到的那套配装（队伍位选的那套，数据最全）；
+// 别人（或自己的配装没读到）用缓存的配装 + 资料，配装过期了就不算。
+function partyMemberImport(all, member, selfId) {
+  if (selfId != null && String(member.characterID) === String(selfId)) {
+    const char = all?.[String(selfId)];
+    const lo = member.characterLoadoutID ? char?.loadouts?.[member.characterLoadoutID] : null;
+    if (lo) return {
+      data: convertLoadoutToImportFormat(lo.data, char.triggerMap || {}),
+      binding: { charId: String(selfId), loadoutId: lo.id, charName: char.characterMeta?.name || member.name, loadoutName: lo.name || "" }
+    };
+  }
+  if (partyLoadoutStale(member.characterID, member.characterLoadoutID)) return null;
+  const data = buildPartyMemberImport(member.characterID);
+  if (!data) return null;
+  return { data, binding: { shared: true, charId: String(member.characterID), charName: data.characterName } };
+}
+
+// 游戏主组件：沿 React fiber 往上找带 handleViewLoadout 的那个，它的 state 里有
+// partyInfo、sharableLoadout、sharableProfile。
+function findGameNode() {
+  try {
+    const el = document.querySelector('[class^="GamePage"]');
+    if (!el) return null;
+    const fiberKey = Reflect.ownKeys(el).find(k => String(k).startsWith("__reactFiber$") || String(k).startsWith("__reactInternalInstance$"));
+    let f = el[fiberKey];
+    for (let i = 0; f && i < 50; i++, f = f.return) {
+      const sn = f.stateNode;
+      if (sn && typeof sn.handleViewLoadout === "function" && typeof sn.handleViewProfile === "function" && sn.state) return sn;
+    }
+  } catch { }
+  return null;
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function capturePartyShared(kind, raw, partyInfo) {
+  if (kind === "loadout") {
+    const id = sharedLoadoutCharId(raw);
+    const data = parseSharedLoadout(raw);
+    if (id == null || !data) return { ok: false, id };
+    const slot = partyMembersFrom(partyInfo).find(m => String(m.characterID) === String(id));
+    await savePartyShared(id, { name: raw.sharableCharacter?.name || "", loadout: { data, at: Date.now(), slotLoadoutId: slot?.characterLoadoutID ?? null } });
+    return { ok: true, id };
+  }
+  const id = sharedProfileCharId(raw);
+  const data = parseSharedProfile(raw);
+  if (id == null || !data) return { ok: false, id };
+  await savePartyShared(id, { name: data.name, profile: { data, at: Date.now() } });
+  return { ok: true, id };
+}
+
+let partySeenLoadout = null, partySeenProfile = null;
+
+// 点按钮：让游戏发请求，等 state 里出现这个人的新回复。
+async function requestPartyData(kind, member) {
+  const node = findGameNode();
+  if (!node) { showToast(t("partyNoGame")); return false; }
+  const key = kind === "loadout" ? "sharableLoadout" : "sharableProfile";
+  const before = node.state[key];
+  const belongs = obj => {
+    const id = kind === "loadout" ? sharedLoadoutCharId(obj) : sharedProfileCharId(obj);
+    return id != null ? String(id) === String(member.characterID) : obj?.sharableCharacter?.name === member.name;
+  };
+  if (kind === "loadout") node.handleViewLoadout(Number(member.characterID), PARTY_VIEW_CONTEXT);
+  else node.handleViewProfile(member.name);
+  for (let waited = 0; waited < PARTY_REPLY_TIMEOUT_MS; waited += 100) {
+    await sleep(100);
+    const cur = node.state?.[key];
+    if (!cur || cur === before || !belongs(cur)) continue;
+    if (kind === "loadout") partySeenLoadout = cur; else partySeenProfile = cur;
+    const res = await capturePartyShared(kind, cur, node.state.partyInfo);
+    if (!res.ok) showToast(t(kind === "loadout" ? "partyNoLoadout" : "partyReadFail", { name: member.name }));
+    return res.ok;
+  }
+  showToast(t("partyReadFail", { name: member.name }));
+  return false;
+}
+
+function partyCardsInPage() {
+  return Array.from(document.querySelectorAll('[class*="Party_partySlot__"]')).filter(el =>
+    Array.from(el.classList).some(c => /^Party_partySlot__/.test(c)) &&
+    !Array.from(el.classList).some(c => /^Party_editMode__/.test(c)));
+}
+
+function fmtAgo(ts) {
+  if (!ts) return t("partyNotRead");
+  return new Date(ts).toLocaleString();
+}
+
+function decoratePartyCards(members, selfId, all) {
+  const cards = partyCardsInPage();
+  cards.forEach((card, index) => {
+    const name = card.querySelector('[class*="CharacterName_name"]')?.textContent?.trim();
+    const member = members.find(m => m.name && m.name === name) || (name ? null : members[index]);
+    if (!member) return;
+    let bar = card.querySelector(":scope > .mwi-party-tools");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "mwi-party-tools";
+      // 卡片本身点了会开游戏的队员菜单，按钮点击不往上冒。
+      bar.addEventListener("click", e => e.stopPropagation());
+      bar.addEventListener("pointerdown", e => e.stopPropagation());
+      for (const role of ["loadout", "profile", "copy"]) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "mwi-party-btn";
+        b.dataset.role = role;
+        bar.appendChild(b);
+      }
+      card.appendChild(bar);
+    }
+    bar.dataset.charId = String(member.characterID);
+    const entry = partySharedCache[String(member.characterID)] || {};
+    const stale = partyLoadoutStale(member.characterID, member.characterLoadoutID);
+    const [loBtn, prBtn, cpBtn] = bar.querySelectorAll(".mwi-party-btn");
+    loBtn.textContent = t("partyReadLoadout") + (entry.loadout ? (stale ? " ⚠" : " ✓") : "");
+    loBtn.classList.toggle("done", !!entry.loadout && !stale);
+    loBtn.classList.toggle("stale", stale);
+    loBtn.title = stale ? t("partyLoadoutChanged") : fmtAgo(entry.loadout?.at);
+    prBtn.textContent = t("partyReadProfile") + (entry.profile ? " ✓" : "");
+    prBtn.classList.toggle("done", !!entry.profile);
+    prBtn.title = fmtAgo(entry.profile?.at);
+    cpBtn.textContent = t("partyCopy");
+    cpBtn.classList.add("copy");
+    cpBtn.style.display = partyMemberImport(all, member, selfId) ? "" : "none";
+    loBtn.onclick = async () => {
+      loBtn.disabled = true; loBtn.textContent = t("partyReading");
+      try { await requestPartyData("loadout", member); } finally { loBtn.disabled = false; schedulePartyTick(); }
+    };
+    prBtn.onclick = async () => {
+      prBtn.disabled = true; prBtn.textContent = t("partyReading");
+      try { await requestPartyData("profile", member); } finally { prBtn.disabled = false; schedulePartyTick(); }
+    };
+    cpBtn.onclick = async () => {
+      const r = partyMemberImport(await loadAllData(), member, selfId);
+      if (!r) return;
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(r.data));
+        showToast(t("partyCopied", { name: member.name }));
+      } catch { showToast(t("copyFail")); }
+    };
+  });
+}
+
+let partyTickTimer = null, partyTickRunning = false, partySnapshotSig = "";
+
+function schedulePartyTick() {
+  if (partyTickTimer) return;
+  partyTickTimer = setTimeout(async () => {
+    partyTickTimer = null;
+    if (partyTickRunning) { schedulePartyTick(); return; }
+    partyTickRunning = true;
+    try { await partyTick(); } catch (e) { console.error("Party tick error:", e); }
+    partyTickRunning = false;
+  }, 400);
+}
+
+async function partyTick() {
+  const node = findGameNode();
+  const st = node?.state;
+  if (!st) return;
+  const members = partyMembersFrom(st.partyInfo);
+  const selfId = st.character?.id ?? null;
+  const visible = partyCardsInPage().length > 0;
+
+  // 用户自己点游戏里的"资料"也顺手缓存。配装只在组队页开着、且是队员时才收：
+  // 公会试炼的"查看配装"回的是试炼配装，不是组队配装。
+  if (st.sharableProfile && st.sharableProfile !== partySeenProfile) {
+    partySeenProfile = st.sharableProfile;
+    await capturePartyShared("profile", st.sharableProfile, st.partyInfo);
+  }
+  if (st.sharableLoadout && st.sharableLoadout !== partySeenLoadout) {
+    partySeenLoadout = st.sharableLoadout;
+    const id = sharedLoadoutCharId(st.sharableLoadout);
+    if (visible && members.some(m => String(m.characterID) === String(id))) {
+      await capturePartyShared("loadout", st.sharableLoadout, st.partyInfo);
+    }
+  }
+
+  // 队伍快照给模拟器页用。退队后保留上一次的，方便接着模拟。
+  if (members.length) {
+    const snap = { selfId, members, actionHrid: st.partyInfo?.party?.actionHrid || "", difficultyTier: st.partyInfo?.party?.difficultyTier ?? 0 };
+    const sig = JSON.stringify(snap);
+    if (sig !== partySnapshotSig) {
+      partySnapshotSig = sig;
+      partySnapshotCache = { ...snap, at: Date.now() };
+      await GM_setValue(PARTY_SNAPSHOT_KEY, JSON.stringify(partySnapshotCache));
+    }
+  }
+
+  if (visible) decoratePartyCards(members, selfId, await loadAllData());
+}
+
+function startPartyWatcher() {
+  const obs = new MutationObserver(() => schedulePartyTick());
+  obs.observe(document.body, { childList: true, subtree: true });
+  schedulePartyTick();
+}
+
+// 模拟器页：按队伍顺序填 1..5 号位，一次导入。缺数据的队员跳过并提示；
+// 各序号的绑定也换成这支队伍，下次打开面板自动载入的就是它。
+async function loadPartyIntoSimulator() {
+  const snap = partySnapshotCache;
+  if (!IS_SIM || !snap?.members?.length) { showToast(t("partyNone")); return 0; }
+  const all = await loadAllData();
+  const picked = {};
+  const missing = [];
+  snap.members.slice(0, 5).forEach((m, i) => {
+    const r = partyMemberImport(all, m, snap.selfId);
+    if (r) picked[i + 1] = { ...r, name: m.name };
+    else missing.push(m.name || "#" + m.characterID);
+  });
+  if (!Object.keys(picked).length) { showToast(t("partyMissing", { names: missing.join(", ") })); return 0; }
+  for (let slot = 1; slot <= 5; slot++) {
+    const input = document.querySelector(`#inputSetGroupCombatplayer${slot}`);
+    const hit = picked[slot];
+    setSlotBinding(slot, hit ? hit.binding : null);
+    if (!input) continue;
+    setInputValue(input, hit ? JSON.stringify(hit.data) : "");
+    const tabLink = $(`#player${slot}-tab`);
+    if (tabLink && hit?.name) tabLink.innerText = hit.name;
+  }
+  const allInput = $("#inputSetGroupCombatAll");
+  if (allInput) setInputValue(allInput, "");
+  const groupTab = $("#group-combat-tab");
+  if (groupTab && !groupTab.classList.contains("active")) groupTab.click();
+  setTimeout(() => $("#buttonImportSet")?.click(), 150);
+  const n = Object.keys(picked).length;
+  showToast(missing.length ? t("partyLoaded", { n }) + " · " + t("partyMissing", { names: missing.join(", ") }) : t("partyLoaded", { n }));
+  return n;
+}
+
+GM_addValueChangeListener(PARTY_SHARED_KEY, async () => {
+  await loadPartyCaches();
+  if (IS_MILKY) schedulePartyTick();
+  window.__mwi_panel?.refresh?.();
+});
+GM_addValueChangeListener(PARTY_SNAPSHOT_KEY, async () => {
+  await loadPartyCaches();
+  window.__mwi_panel?.refresh?.();
+});
 
 function waitForGameReady(timeoutMs = 8000, interval = 300) {
   return new Promise((resolve) => {
@@ -1041,6 +1455,10 @@ async function createFloatingUI() {
       <span id="mwi-slot-binding-text"></span>
       <span id="mwi-slot-unbind" data-mwi-i18n="unbind"></span>
       <span id="mwi-slot-unbind-all" data-mwi-i18n="unbindAll"></span>
+    </div>
+    <div id="mwi-party-row" class="mwi-small-muted">
+      <span id="mwi-party-text"></span>
+      <button id="mwi-party-load" class="mwi-item-btn mwi-btn-text" data-mwi-i18n="partyLoad"></button>
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
       <div class="mwi-section-label mwi-small-muted" data-mwi-i18n="character"></div>
@@ -1312,7 +1730,7 @@ async function createFloatingUI() {
         // 序号有绑定就跳到绑定的角色，配装列表里会高亮绑定的那套。
         const binding = IS_SIM ? loadSlotBindings()[i] : null;
         const hit = binding && resolveSlotBinding(await loadAllData(), binding);
-        if (hit && selectedSlot === i && selectedCharacterId !== String(binding.charId)) {
+        if (hit && !binding.shared && selectedSlot === i && selectedCharacterId !== String(binding.charId)) {
           selectedCharacterId = String(binding.charId);
           await renderCharacters();
         }
@@ -1588,7 +2006,31 @@ async function createFloatingUI() {
     refreshBtn.classList.remove("mwi-refreshing");
   });
 
+  const partyRow = $("#mwi-party-row"), partyText = $("#mwi-party-text"), partyLoadBtn = $("#mwi-party-load");
+
+  async function renderParty() {
+    if (!partyRow) return;
+    const snap = partySnapshotCache;
+    if (!IS_SIM || !snap?.members?.length) { partyRow.style.display = "none"; return; }
+    const isCurrent = beginRender("party");
+    const all = await loadAllData();
+    if (!isCurrent()) return;
+    const rows = snap.members.slice(0, 5).map(m => ({ m, ok: !!partyMemberImport(all, m, snap.selfId) }));
+    partyRow.style.display = "flex";
+    partyText.innerText = `${t("partyLabel")}: ` + rows.map(r => `${r.m.name || "#" + r.m.characterID} ${r.ok ? "✓" : "✗"}`).join(", ");
+    partyText.title = rows.map(r => t(r.ok ? "partyMemberReady" : "partyMemberMissing", { name: r.m.name || "#" + r.m.characterID })).join("\n");
+    partyLoadBtn.disabled = !rows.some(r => r.ok);
+  }
+
+  partyLoadBtn?.addEventListener("click", async () => {
+    await loadPartyIntoSimulator();
+    renderSlots();
+    renderLoadouts();
+    renderParty();
+  });
+
   function refreshPanelUI() {
+    renderParty();
     renderSlots();
     renderCharacters();
     renderLoadouts();
@@ -2002,9 +2444,11 @@ async function main() {
     // 等面板首次渲染（约 800ms 后）再写就太晚了。
     await mirrorStoreToPage();
     if (IS_SIM && !IS_SIM_MAIN_PAGE) return;
+    await loadPartyCaches();
     const s = await getSettings();
     window.__mwi_settings_cache = Object.assign({}, DEFAULT_SETTINGS, s);
     await createFloatingUI();
+    if (IS_MILKY) startPartyWatcher();
 
     currentScale = IS_SIM ? s.SIM_SCALE : s.MWI_SCALE;
 
@@ -2126,80 +2570,4 @@ async function main() {
   } catch (e) { console.error("Main init error:", e) }
 }
 
-
-// ---------------------------------------------------------------- 游戏 socket 调试日志
-// 先做调查用：记下组队/配装/资料相关的收发消息，好确认组队页查看队友配装时
-// view_loadout 用的 context，以及哪条消息带队伍成员列表。之后读队友配装也走这个钩子。
-// 必须在游戏建 socket 之前装上，所以脚本是 document-start；油猴沙箱里的 window
-// 不是页面的 window，要改 unsafeWindow.WebSocket。
-// 用法：游戏页控制台里 __mwiSocketLog.types() 看收到过哪些消息类型，
-// copy(__mwiSocketLog.dump()) 把记下的消息复制出来。
-const SOCKET_LOG_MAX = 300;
-const SOCKET_LOG_TYPE_RE = /party|loadout|profile|view_|guild_trial|combat_setup|battle/i;
-
-function hookGameSocket() {
-  const pageWin = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
-  const Orig = pageWin.WebSocket;
-  if (!Orig || Orig.__mwiHooked) return;
-  const entries = [];
-  const typeCounts = {};
-  const push = (dir, type, msg) => {
-    entries.push({ t: new Date().toISOString(), dir, type, msg });
-    if (entries.length > SOCKET_LOG_MAX) entries.shift();
-    console.log(`[MWI socket] ${dir} ${type}`, msg);
-  };
-  const toText = async (data) => {
-    if (typeof data === "string") return data;
-    if (data instanceof ArrayBuffer) return new TextDecoder().decode(data);
-    if (data instanceof Blob) return new TextDecoder().decode(await data.arrayBuffer());
-    return null;
-  };
-  const parse = (text) => {
-    if (!text) return null;
-    const a = text.indexOf("{"), b = text.lastIndexOf("}");
-    if (a < 0 || b <= a) return null;
-    try { return JSON.parse(text.slice(a, b + 1)); } catch { return null; }
-  };
-  const isGameApi = (url) => /api\.milkywayidle(cn)?\.com/.test(url);
-
-  const Hooked = new Proxy(Orig, {
-    construct(target, args) {
-      const ws = new target(...args);
-      if (!isGameApi(String(args[0] ?? ""))) return ws;
-      ws.addEventListener("message", (ev) => {
-        toText(ev.data).then((text) => {
-          const msg = parse(text);
-          const type = msg?.type || msg?.messageType;
-          if (!type) return;
-          typeCounts[type] = (typeCounts[type] || 0) + 1;
-          if (SOCKET_LOG_TYPE_RE.test(type)) push("<<<", type, msg);
-        }).catch(() => { });
-      });
-      const origSend = ws.send.bind(ws);
-      ws.send = function (data) {
-        try {
-          const msg = typeof data === "string" ? parse(data) : null;
-          const type = msg?.type;
-          if (type && SOCKET_LOG_TYPE_RE.test(type)) push(">>>", type, msg);
-        } catch { }
-        return origSend(data);
-      };
-      return ws;
-    },
-  });
-  Hooked.__mwiHooked = true;
-  pageWin.WebSocket = Hooked;
-
-  // 挂到页面上，控制台才拿得到。都返回纯 JSON，避免沙箱对象跨边界的问题。
-  pageWin.__mwiSocketLog = {
-    types: () => JSON.parse(JSON.stringify(typeCounts)),
-    dump: () => JSON.stringify(entries, null, 1),
-    clear: () => { entries.length = 0; },
-  };
-}
-
-if (IS_MILKY) hookGameSocket();
-
-// document-start 时 DOM 还没好，界面和镜像都等 DOMContentLoaded 再做。
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => main(), { once: true });
-else main();
+main();
