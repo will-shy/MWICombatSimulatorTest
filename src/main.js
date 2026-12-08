@@ -71,13 +71,74 @@ window.expenses = 0;
 window.profit = 0;
 window.noRngProfit = 0;
 
+// #region Progress bar
+
+// A single simulation runs in one go in the kernel, so it reports no progress until it is done: the bar
+// shows an animated full-width "running" state with the elapsed time. Runs over several zones or
+// labyrinths report a fraction as each one finishes. Every start resets the bar; stop and errors clear it.
+let progressTimer = null;
+let progressFraction = null; // null: no fraction known (single run)
+
+function elapsedText() {
+    return ((Date.now() - simStartTime) / 1000).toFixed(1) + "s";
+}
+
+function renderProgress() {
+    if (progressFraction === null) {
+        progressbar.style.width = "100%";
+        progressbar.innerHTML = i18next.t("common:controls.running", { defaultValue: "Running" }) + "… (" + elapsedText() + ")";
+    } else {
+        const percent = Math.floor(100 * progressFraction);
+        progressbar.style.width = percent + "%";
+        progressbar.innerHTML = percent + "% (" + elapsedText() + ")";
+    }
+}
+
+function stopProgressTimer() {
+    if (progressTimer) {
+        clearInterval(progressTimer);
+        progressTimer = null;
+    }
+    progressbar.classList.remove("progress-bar-striped", "progress-bar-animated");
+}
+
+function startProgress(reportsFraction) {
+    stopProgressTimer();
+    simStartTime = Date.now();
+    progressFraction = reportsFraction ? 0 : null;
+    progressbar.classList.add("progress-bar-striped", "progress-bar-animated");
+    renderProgress();
+    progressTimer = setInterval(renderProgress, 200);
+}
+
+function setProgress(fraction) {
+    // A single run's only report is its 100% right before the result; that is handled by finishProgress.
+    if (progressFraction === null) return;
+    progressFraction = Math.max(0, Math.min(1, Number(fraction) || 0));
+    renderProgress();
+}
+
+function finishProgress() {
+    stopProgressTimer();
+    progressbar.style.width = "100%";
+    progressbar.innerHTML = "100% (" + ((Date.now() - simStartTime) / 1000).toFixed(2) + "s)";
+}
+
+function resetProgress() {
+    stopProgressTimer();
+    progressFraction = null;
+    progressbar.style.width = "0%";
+    progressbar.innerHTML = "";
+}
+
+// #endregion
+
 // #region Worker
 
 function onWorkerMessage(event) {
     switch (event.data.type) {
         case "simulation_result":
-            progressbar.style.width = "100%";
-            progressbar.innerHTML = "100% (" + ((Date.now() - simStartTime) / 1000).toFixed(2) + "s)";
+            finishProgress();
             //console.log("SIM RESULTS: ", event.data.simResult);
             showSimulationResult(event.data.simResult);
             updateContent();
@@ -86,15 +147,16 @@ function onWorkerMessage(event) {
             document.getElementById('buttonShowAllSimData').style.display = 'none';
             break;
         case "simulation_progress":
-            let progress = Math.floor(100 * event.data.progress);
-            progressbar.style.width = progress + "%";
-            progressbar.innerHTML = progress + "% (" + ((Date.now() - simStartTime) / 1000).toFixed(2) + "s)";
+            setProgress(event.data.progress);
             // 实时更新图表
             if (event.data.timeSeriesData && document.getElementById('hpMpVisualizationToggle').checked) {
                 updateChartsRealtime(event.data.timeSeriesData);
             }
             break;
         case "simulation_error":
+            resetProgress();
+            buttonStartSimulation.disabled = false;
+            buttonStopSimulation.style.display = 'none';
             showErrorModal(event.data.error.toString());
             break;
     }
@@ -104,8 +166,7 @@ function onMultiWorkerMessage(event) {
     switch (event.data.type) {
         case "simulation_result_allZones":
         case "simulation_result_allLabyrinths":
-            progressbar.style.width = "100%";
-            progressbar.innerHTML = "100% (" + ((Date.now() - simStartTime) / 1000).toFixed(2) + "s)";
+            finishProgress();
             showAllSimulationResults(event.data.simResults);
             updateContent();
             buttonStartSimulation.disabled = false;
@@ -113,11 +174,12 @@ function onMultiWorkerMessage(event) {
             document.getElementById('buttonShowAllSimData').style.display = 'block';
             break;
         case "simulation_progress":
-            let progress = Math.floor(100 * event.data.progress);
-            progressbar.style.width = progress + "%";
-            progressbar.innerHTML = progress + "% (" + ((Date.now() - simStartTime) / 1000).toFixed(2) + "s)";
+            setProgress(event.data.progress);
             break;
         case "simulation_error":
+            resetProgress();
+            buttonStartSimulation.disabled = false;
+            buttonStopSimulation.style.display = 'none';
             showErrorModal(event.data.error.toString());
             break;
     }
@@ -3648,8 +3710,7 @@ function initSimulationControls() {
 
     buttonStopSimulation.style.display = 'none';
     buttonStopSimulation.addEventListener("click", (event) => {
-        progressbar.style.width = "0%";
-        progressbar.innerHTML = "0%";
+        resetProgress();
         if (worker) {
             worker.terminate();
         }
@@ -3859,7 +3920,7 @@ function startSimulation(selectedPlayers) {
             simulationTimeLimit: simulationTimeLimit,
             extra : extra
         };
-        simStartTime = Date.now();
+        startProgress(false);
         if (!worker) {
             worker = new Worker(new URL("multiWorker.js", import.meta.url));
         }
@@ -3889,7 +3950,7 @@ function startSimulation(selectedPlayers) {
             simulationTimeLimit: simulationTimeLimit,
             extra: extra
         };
-        simStartTime = Date.now();
+        startProgress(true);
         if (!multiWorker) {
             multiWorker = new Worker(new URL("multiWorker.js", import.meta.url));
         }
@@ -3939,7 +4000,7 @@ function startSimulation(selectedPlayers) {
             simulationTimeLimit: simulationTimeLimit,
             extra: extra
         };
-        simStartTime = Date.now();
+        startProgress(true);
         if (!multiWorker) {
             multiWorker = new Worker(new URL("multiWorker.js", import.meta.url));
         }

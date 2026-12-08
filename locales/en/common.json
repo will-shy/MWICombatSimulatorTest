@@ -19,6 +19,7 @@
     "battleQueue": "BattleQueue?",
     "startSimulation": "Start Simulation",
     "stopSimulation": "Stop Simulation",
+    "running": "Running",
     "calcCoffeeBenefits": "Calc Coffee Benefits",
     "coffeeResults": "Coffee Results",
     "calcSpecialAbilityBenefits": "Calc Special Ability Benefits",

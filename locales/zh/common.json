@@ -19,6 +19,7 @@
         "battleQueue": "战斗队列?",
         "startSimulation": "开始模拟",
         "stopSimulation": "中止模拟",
+        "running": "模拟中",
         "calcCoffeeBenefits": "计算咖啡收益",
         "coffeeResults": "咖啡结果",
         "calcSpecialAbilityBenefits": "计算特殊能力收益",
