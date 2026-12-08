@@ -157,6 +157,7 @@
     "simAllLabyrinths" : "模拟所有迷宫",
     "roomLevel" : "房间等级",
     "labyrinthUpgrades" : "迷宫升级",
+    "labyrinthUpgradesShort" : "迷宫升级",
     "labyrinthUpgradeNames" : {
         "/labyrinth_upgrades/combat_damage" : "战斗伤害",
         "/labyrinth_upgrades/attack_speed" : "攻击速度",
