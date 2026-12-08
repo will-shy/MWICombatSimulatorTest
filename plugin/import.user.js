@@ -163,9 +163,10 @@ const I18N = {
     partyNoGame: "Can't reach the game page data",
     partyReadFail: "No reply for {name}",
     partyNoLoadout: "{name} has no party loadout selected",
-    partySelfLive: "Your party loadout (from the game)",
+    partySelfLive: "Your party loadout (saved characters)",
     partySelfNoLoadout: "Select a party loadout first",
-    partyOwnLive: "Your character (from its own game tab)",
+    partyOwnLive: "Your character (saved characters)",
+    partyOwnTitle: "From the characters this browser has read, the same list as the plugin panel",
     partyLabel: "Party",
     partyLoad: "Load party",
     partyLoaded: "Loaded {n} party member(s)",
@@ -253,9 +254,10 @@ const I18N = {
     partyNoGame: "读不到游戏页面数据",
     partyReadFail: "{name} 没有返回数据",
     partyNoLoadout: "{name} 没有选择组队配装",
-    partySelfLive: "自己的组队配装（直接读取游戏）",
+    partySelfLive: "自己的组队配装（已读取的角色）",
     partySelfNoLoadout: "请先选择组队配装",
-    partyOwnLive: "自己的角色（来自它自己的游戏页）",
+    partyOwnLive: "自己的角色（已读取的角色）",
+    partyOwnTitle: "来自本浏览器读取过的角色，和插件面板里的角色列表是同一份",
     partyLabel: "队伍",
     partyLoad: "载入队伍",
     partyLoaded: "已载入 {n} 名队员",
@@ -856,7 +858,11 @@ function convertLoadoutToImportFormat(loadoutData, characterTriggerMap) {
   return out;
 }
 
-GM_addValueChangeListener(STORAGE_KEY, () => { mirrorStoreToPage(); });
+GM_addValueChangeListener(STORAGE_KEY, () => {
+  mirrorStoreToPage();
+  if (IS_MILKY) schedulePartyTick();
+  renderPartyBanner();
+});
 
 GM_addValueChangeListener(IMPORT_REQUEST_KEY, (_, __, newVal) => {
   if (!newVal) return;
@@ -1113,16 +1119,12 @@ function partyMembersFrom(partyInfo) {
   }));
 }
 
-// 一个队员的导入数据，按这个顺序取：
-// 1. self：这个角色自己的游戏页（可能是别的标签页）从游戏 state 拼出来的组队配装；
-// 2. 插件读到过的这个角色的配装（队伍位选的那套）；
-// 3. 读取的配装 + 资料。
-// 同一浏览器里开了好几个自己的角色时，各标签页写各自的 self，都存在油猴存储里，刷新也不丢。
-// 配装 id 和队伍位上的对不上（换过组队配装）就不算。
+// 一个队员的导入数据：
+// 1. 插件存的这个角色的配装（和面板里的角色列表是同一份存储，本浏览器读过的自己的角色都在），
+//    取队伍位选的那套；
+// 2. 否则用读取的配装 + 资料，配装过期了（队伍位换了配装）就不算。
 function partyMemberImport(all, member) {
   const key = String(member.characterID);
-  const live = partySharedCache[key]?.self;
-  if (live?.data && member.characterLoadoutID != null && String(live.slotLoadoutId) === String(member.characterLoadoutID)) return { data: live.data, source: "live" };
   const char = all?.[key];
   const lo = member.characterLoadoutID ? char?.loadouts?.[member.characterLoadoutID] : null;
   if (lo) return { data: convertLoadoutToImportFormat(lo.data, char.triggerMap || {}), source: "own" };
@@ -1308,6 +1310,7 @@ function decoratePartyCards(slotsAll, selfId, all) {
     loBtn.style.display = hideRead ? "none" : "";
     prBtn.style.display = hideRead ? "none" : "";
     note.textContent = isSelf ? (importable ? t("partySelfLive") : t("partySelfNoLoadout")) : (ownData ? t("partyOwnLive") : "");
+    note.title = ownData ? t("partyOwnTitle") : "";
     note.style.display = note.textContent ? "" : "none";
     loBtn.textContent = t("partyReadLoadout") + (entry.loadout ? (stale ? " ⚠" : " ✓") : "");
     loBtn.classList.toggle("done", !!entry.loadout && !stale);
@@ -1341,23 +1344,15 @@ function decoratePartyCards(slotsAll, selfId, all) {
   row.style.height = stacked ? "" : `${Math.max(0, ...Array.from(row.children).map(g => g.offsetHeight))}px`;
 }
 
-// 自己的组队配装：队伍位选的那套，直接从游戏 state 拼（和读取自己角色同一套转换）。
-let partySelfSource = null;
-async function updateSelfPartyEntry(st, selfMember) {
+// 自己在队伍里时，保持插件的角色存储（面板里那份）是新的：队伍位选的配装变了、或者
+// 那套配装在游戏里被改过（对象换了），就重新读一遍当前角色。
+let partyOwnSource = null;
+async function refreshOwnCharacterForParty(st, selfMember) {
   const lid = selfMember?.characterLoadoutID;
   const l = lid ? st.characterLoadoutDict?.[lid] : null;
-  if (!l || l.actionTypeHrid !== "/action_types/combat") return;
-  if (partySelfSource?.l === l && partySelfSource?.lid === lid) return;
-  partySelfSource = { l, lid };
-  const id = String(st.character.id);
-  const parsed = convertStateToLoadoutJson(st, id, l);
-  parsed.player.equipment = updateEquipmentWithHighestLevel(parsed.player.equipment, extractHighestItemInfo(st.characterItemMap || new Map()));
-  delete parsed.zone;
-  delete parsed.simulationTime;
-  const data = convertLoadoutToImportFormat(parsed, {});
-  const prev = partySharedCache[id]?.self;
-  if (prev && String(prev.slotLoadoutId) === String(lid) && JSON.stringify(prev.data) === JSON.stringify(data)) return;
-  await savePartyShared(id, { name: st.character.name || "", self: { data, at: Date.now(), slotLoadoutId: lid } });
+  if (!l || partyOwnSource === l) return;
+  partyOwnSource = l;
+  await readAndSaveCurrentPageConfig();
 }
 
 let partyTickTimer = null, partyTickRunning = false, partySnapshotSig = "";
@@ -1382,7 +1377,7 @@ async function partyTick() {
   const selfId = st.character?.id ?? null;
   const visible = partyCardsInPage().length > 0;
   const selfMember = members.find(m => String(m.characterID) === String(selfId));
-  if (selfMember) await updateSelfPartyEntry(st, selfMember);
+  if (selfMember) await refreshOwnCharacterForParty(st, selfMember);
 
   // 用户自己点游戏里的"资料"也顺手缓存。配装只在组队页开着、且是队员时才收：
   // 公会试炼的"查看配装"回的是试炼配装，不是组队配装。
