@@ -6,15 +6,21 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
 
 ## Party loadouts (game party page → sim "Load party")
 
-- **Buttons:** every member card on the game's party page (`div.Party_partySlot__*`, not in edit mode,
-  not `FindParty_*`) gets three buttons: **Read loadout**, **Read profile** and **Copy**. Copy shows
-  only when the member's import is complete (see below). The card's name
-  (`CharacterName_name`) is matched to `partyInfo.sharableCharacterMap` to get the character id.
-- **No socket hook.** Reading calls the game's own handlers on its main component (found by walking
-  the React fiber up from `GamePage` to the node with `handleViewLoadout`): `handleViewLoadout(id,
-  "party")` and `handleViewProfile(name)`. The game puts the reply in that component's
-  `state.sharableLoadout` / `state.sharableProfile`; the plugin polls it (6 s). This also opens the
-  game's own window, as clicking the game's menu would.
+- **Buttons:** a row is added right after the game's party card container (`div.Party_partySlots__*`,
+  not `FindParty_*`, edit-mode cards skipped), one group per member, absolutely positioned under its
+  card (cards on more than one line: a plain list with names). Card order is `partySlotMap` order,
+  empty slots included; the card's `CharacterName_name` text double-checks the member.
+  - Teammates: **Read loadout**, **Read profile**, and **Copy** only once the import is complete.
+  - Yourself: no read buttons. Your entry is built from game state: `characterLoadoutDict` at your
+    slot's `characterLoadoutID`, through the same `convertStateToLoadoutJson` + highest-owned-item
+    step as reading your own character, and cached as `self`. No party loadout selected: a hint, no Copy.
+- **Reads go through the game, in the background.** The plugin calls the game's own handlers on its main
+  component (found by walking the React fiber up from `GamePage` to the node with `handleViewLoadout`):
+  `handleViewLoadout(id, "party")` and `handleViewProfile(name)`. The reply lands in that component's
+  `state.sharableLoadout` / `state.sharableProfile`, polled for 6 s. While a read is pending a style
+  hides `SharableProfile_modalContainer` / `SharableProfile_modal`; once the reply is caught the game's
+  `handleCloseSharableLoadout` / `handleCloseSharableProfile` closes it and the style is removed. No
+  socket hook.
 - **What comes from where:**
   - `loadout_shared` (context `party` = the loadout the member has selected for group combat): gear,
     abilities with their levels (`equippedAbilities[].level`, `slotNumber` 1 = special slot),
@@ -26,19 +32,20 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
     `convertLoadoutToImportFormat` never fills them from your own page.
   - Only the 5 equipped abilities' levels are known for a teammate.
 - **Cache** (GM storage, shared by both sites): `mwi_party_shared_v1` = `{ [characterId]: { name,
-  loadout: { data, at, slotLoadoutId }, profile: { data, at } } }`, stored already parsed. A profile
-  the user opens anywhere in the game is cached too. A loadout is only cached passively while the party
-  page is showing and the character is in the party: the guild trial's View Loadout returns the trial
-  loadout, which is a different one.
+  loadout: { data, at, slotLoadoutId }, profile: { data, at }, self: { data, at, slotLoadoutId } } }`,
+  stored already parsed. A profile the user opens anywhere in the game is cached too. A loadout is only
+  cached passively while the party page is showing and the character is in the party: the guild
+  trial's View Loadout returns the trial loadout, which is a different one.
 - **Stale loadout:** `slotLoadoutId` is the member's `partySlotMap[*].characterLoadoutID` when the
-  loadout was read. If the slot names a different id now, they changed their party loadout: the Read
-  loadout button shows ⚠ and the member is not complete.
-- **Yourself:** your own card uses your saved loadout with your slot's `characterLoadoutID` (full data:
-  all ability levels, your own extras); it falls back to the read loadout + profile like a teammate.
+  loadout was read. If the slot names a different id now, they changed their party loadout: Read
+  loadout shows ⚠ and the member is not complete. Same check for your own `self` entry.
 - **Party snapshot:** `mwi_party_snapshot_v1` = `{ selfId, members: [{ characterID,
   characterLoadoutID, name }], actionHrid, difficultyTier, at }`, in party order, written on the game
   page whenever it changes. Leaving the party keeps the last one.
-- **Sim page:** the panel shows the party with ✓/✗ per member and a **Load party** button: members go
-  into slots 1–5 in party order through one bulk import; incomplete members are skipped with a toast.
-  The slot bindings become this party (teammates bind as `{ shared: true, charId }`, resolved from the
-  cache), so auto-load on panel open brings the same party back.
+- **Sim page:** a yellow banner (`#mwi-party-banner`) right after the main page's button row (the one
+  with `#darkModeToggle`; page top if missing), not in the plugin panel. It lists every member with
+  loaded / no loadout / no profile / loadout changed, and **Load party (ready/total)** fills the sim's
+  players 1–5 in party order through one bulk import; incomplete members are skipped with a toast. ✕
+  hides it until the snapshot changes (`localStorage` `mwiPartyBannerHiddenAt`).
+- **Separate from slot bindings.** Load party only fills the sim's import inputs and clicks Import; it
+  never reads or writes the plugin panel's slot bindings.

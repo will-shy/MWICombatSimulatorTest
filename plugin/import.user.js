@@ -163,14 +163,19 @@ const I18N = {
     partyNoGame: "Can't reach the game page data",
     partyReadFail: "No reply for {name}",
     partyNoLoadout: "{name} has no party loadout selected",
+    partySelfLive: "Your party loadout (from the game)",
+    partySelfNoLoadout: "Select a party loadout first",
     partyLabel: "Party",
     partyLoad: "Load party",
     partyLoaded: "Loaded {n} party member(s)",
     partyMissing: "Missing loadout or profile: {names}",
     partyNone: "No party read yet: open the party page in the game",
-    partySharedLoadout: "Party loadout",
-    partyMemberReady: "{name}: ready",
-    partyMemberMissing: "{name}: read loadout and profile on the game's party page",
+    partyStateReady: "loaded",
+    partyStateNoLoadout: "no loadout",
+    partyStateNoProfile: "no profile",
+    partyStateStale: "loadout changed",
+    partyBannerHint: "Read what's missing on the game's party page (Read loadout / Read profile)",
+    partyBannerHide: "Hide until the party changes",
     shrine_force: "Shrine of Force",
     shrine_tempo: "Shrine of Tempo",
     shrine_spirit: "Shrine of Spirit",
@@ -247,14 +252,19 @@ const I18N = {
     partyNoGame: "读不到游戏页面数据",
     partyReadFail: "{name} 没有返回数据",
     partyNoLoadout: "{name} 没有选择组队配装",
+    partySelfLive: "自己的组队配装（直接读取游戏）",
+    partySelfNoLoadout: "请先选择组队配装",
     partyLabel: "队伍",
     partyLoad: "载入队伍",
     partyLoaded: "已载入 {n} 名队员",
     partyMissing: "缺少配装或资料：{names}",
     partyNone: "还没有读到队伍：请在游戏里打开组队页",
-    partySharedLoadout: "组队配装",
-    partyMemberReady: "{name}：已就绪",
-    partyMemberMissing: "{name}：请在游戏组队页读取配装和资料",
+    partyStateReady: "已载入",
+    partyStateNoLoadout: "缺配装",
+    partyStateNoProfile: "缺资料",
+    partyStateStale: "配装已变更",
+    partyBannerHint: "缺的数据请到游戏组队页点「读取配装」「读取资料」",
+    partyBannerHide: "隐藏，队伍变化后再显示",
     shrine_force: "力量神龛",
     shrine_tempo: "节奏神龛",
     shrine_spirit: "精神神龛",
@@ -391,14 +401,26 @@ GM_addStyle(`
 }
 #mwi-panel-close{min-width:30px!important;width:30px!important;height:26px!important;padding:0!important}
 #mwi-block-words{width:100%;min-height:72px;resize:vertical;box-sizing:border-box}
-.mwi-party-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:4px}
+#mwi-party-tools-row{position:relative;margin:4px 0 6px}
+#mwi-party-tools-row .mwi-party-tools{position:absolute;top:0;box-sizing:border-box;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;padding:0 2px}
+#mwi-party-tools-row .mwi-party-name{display:none}
+#mwi-party-tools-row.stacked .mwi-party-tools{position:static;justify-content:flex-start;margin-bottom:4px}
+#mwi-party-tools-row.stacked .mwi-party-name{display:inline;font-size:12px;font-weight:700;margin-right:4px}
+.mwi-party-note{font-size:11px;opacity:.75}
 .mwi-party-btn{font-size:11px;line-height:1.3;padding:2px 6px;border-radius:4px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.35);color:inherit;cursor:pointer;white-space:nowrap}
 .mwi-party-btn:disabled{opacity:.6;cursor:wait}
 .mwi-party-btn.done{border-color:#4caf50}
 .mwi-party-btn.stale{border-color:#e0a030}
 .mwi-party-btn.copy{background:#3f7f5f;border-color:#4caf50;color:#fff}
-#mwi-party-row{display:none;align-items:center;justify-content:space-between;gap:8px;font-size:12px !important}
-#mwi-party-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mwi-party-banner{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:4px 0 8px;padding:8px 12px;border-radius:8px;background:#ffe066;color:#3a2f00;border:1px solid #d4b106;font-size:14px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#mwi-party-banner .mwi-pb-label{font-weight:700}
+#mwi-party-banner .mwi-pb-member{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,0.55)}
+#mwi-party-banner .mwi-pb-member.ok{color:#1e6b2e}
+#mwi-party-banner .mwi-pb-member.miss{color:#9a3412}
+#mwi-party-banner .mwi-pb-load{padding:4px 12px;border-radius:6px;border:1px solid #8a6d00;background:#3a2f00;color:#ffe066;font-weight:700;cursor:pointer}
+#mwi-party-banner .mwi-pb-load:disabled{opacity:.5;cursor:not-allowed}
+#mwi-party-banner .mwi-pb-hint{font-size:12px;opacity:.8}
+#mwi-party-banner .mwi-pb-close{margin-left:auto;cursor:pointer;font-weight:700;padding:0 4px}
 `);
 
 async function getSettings() {
@@ -922,12 +944,6 @@ function setSlotBinding(slot, binding) {
 
 // 按 id 找；游戏里重建过的配装 id 会变，退回按同名找。
 function resolveSlotBinding(all, binding) {
-  // 队友的绑定：数据在组队缓存里（配装 + 资料），不在自己的角色存储里。
-  if (binding?.shared) {
-    const data = buildPartyMemberImport(binding.charId);
-    if (!data) return null;
-    return { char: { characterMeta: { name: data.characterName || binding.charName }, triggerMap: {} }, lo: { id: "party", name: t("partySharedLoadout"), data } };
-  }
   const char = binding && all[binding.charId];
   if (!char?.loadouts) return null;
   const los = Object.values(char.loadouts);
@@ -1099,17 +1115,17 @@ function partyMembersFrom(partyInfo) {
 // 别人（或自己的配装没读到）用缓存的配装 + 资料，配装过期了就不算。
 function partyMemberImport(all, member, selfId) {
   if (selfId != null && String(member.characterID) === String(selfId)) {
+    // 游戏页直接从游戏 state 拼出来的自己那套（partyTick 写进缓存的 self）。
+    const live = partySharedCache[String(selfId)]?.self;
+    if (live?.data && String(live.slotLoadoutId) === String(member.characterLoadoutID)) return { data: live.data };
     const char = all?.[String(selfId)];
     const lo = member.characterLoadoutID ? char?.loadouts?.[member.characterLoadoutID] : null;
-    if (lo) return {
-      data: convertLoadoutToImportFormat(lo.data, char.triggerMap || {}),
-      binding: { charId: String(selfId), loadoutId: lo.id, charName: char.characterMeta?.name || member.name, loadoutName: lo.name || "" }
-    };
+    if (lo) return { data: convertLoadoutToImportFormat(lo.data, char.triggerMap || {}) };
   }
   if (partyLoadoutStale(member.characterID, member.characterLoadoutID)) return null;
   const data = buildPartyMemberImport(member.characterID);
   if (!data) return null;
-  return { data, binding: { shared: true, charId: String(member.characterID), charName: data.characterName } };
+  return { data };
 }
 
 // 游戏主组件：沿 React fiber 往上找带 handleViewLoadout 的那个，它的 state 里有
@@ -1158,25 +1174,58 @@ async function requestPartyData(kind, member) {
     const id = kind === "loadout" ? sharedLoadoutCharId(obj) : sharedProfileCharId(obj);
     return id != null ? String(id) === String(member.characterID) : obj?.sharableCharacter?.name === member.name;
   };
-  if (kind === "loadout") node.handleViewLoadout(Number(member.characterID), PARTY_VIEW_CONTEXT);
-  else node.handleViewProfile(member.name);
-  for (let waited = 0; waited < PARTY_REPLY_TIMEOUT_MS; waited += 100) {
-    await sleep(100);
-    const cur = node.state?.[key];
-    if (!cur || cur === before || !belongs(cur)) continue;
-    if (kind === "loadout") partySeenLoadout = cur; else partySeenProfile = cur;
-    const res = await capturePartyShared(kind, cur, node.state.partyInfo);
-    if (!res.ok) showToast(t(kind === "loadout" ? "partyNoLoadout" : "partyReadFail", { name: member.name }));
-    return res.ok;
+  // 在后台读：游戏收到回复会弹出资料/配装窗口，读取期间用样式藏起来，拿到后用游戏
+  // 自己的关闭函数关掉。
+  hideSharableWindow(true);
+  const close = () => {
+    try {
+      if (kind === "loadout") node.handleCloseSharableLoadout?.();
+      else node.handleCloseSharableProfile?.();
+    } catch { }
+    setTimeout(() => hideSharableWindow(false), 150);
+  };
+  try {
+    if (kind === "loadout") node.handleViewLoadout(Number(member.characterID), PARTY_VIEW_CONTEXT);
+    else node.handleViewProfile(member.name);
+    for (let waited = 0; waited < PARTY_REPLY_TIMEOUT_MS; waited += 100) {
+      await sleep(100);
+      const cur = node.state?.[key];
+      if (!cur || cur === before || !belongs(cur)) continue;
+      if (kind === "loadout") partySeenLoadout = cur; else partySeenProfile = cur;
+      const res = await capturePartyShared(kind, cur, node.state.partyInfo);
+      if (!res.ok) showToast(t(kind === "loadout" ? "partyNoLoadout" : "partyReadFail", { name: member.name }));
+      return res.ok;
+    }
+    showToast(t("partyReadFail", { name: member.name }));
+    return false;
+  } finally {
+    close();
   }
-  showToast(t("partyReadFail", { name: member.name }));
-  return false;
+}
+
+const PARTY_HIDE_STYLE_ID = "mwi-party-hide-sharable";
+function hideSharableWindow(on) {
+  let el = document.getElementById(PARTY_HIDE_STYLE_ID);
+  if (!on) { el?.remove(); return; }
+  if (el) return;
+  el = document.createElement("style");
+  el.id = PARTY_HIDE_STYLE_ID;
+  el.textContent = '[class*="SharableProfile_modalContainer__"],[class*="SharableProfile_modal__"]{display:none !important}';
+  document.head.appendChild(el);
+}
+
+const hasClass = (el, re) => Array.from(el?.classList || []).some(c => re.test(c));
+
+// 组队页的卡片容器（编辑模式不算；FindParty_ 开头的是找队伍页，不算）。
+function partySlotsContainer() {
+  return Array.from(document.querySelectorAll('[class*="Party_partySlots__"]'))
+    .find(el => hasClass(el, /^Party_partySlots__/)) || null;
 }
 
 function partyCardsInPage() {
-  return Array.from(document.querySelectorAll('[class*="Party_partySlot__"]')).filter(el =>
-    Array.from(el.classList).some(c => /^Party_partySlot__/.test(c)) &&
-    !Array.from(el.classList).some(c => /^Party_editMode__/.test(c)));
+  const box = partySlotsContainer();
+  if (!box) return [];
+  return Array.from(box.children).filter(el => hasClass(el, /^Party_partySlot__/) && !hasClass(el, /^Party_editMode__/));
 }
 
 function fmtAgo(ts) {
@@ -1184,32 +1233,73 @@ function fmtAgo(ts) {
   return new Date(ts).toLocaleString();
 }
 
-function decoratePartyCards(members, selfId, all) {
+function makePartyBtn(role) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "mwi-party-btn";
+  b.dataset.role = role;
+  return b;
+}
+
+// 按钮放在卡片下面：卡片容器后面加一行，每个队员一组，按卡片位置对齐。
+// 卡片换行（不止一排）时改成竖排列表，每组带名字。
+function decoratePartyCards(slotsAll, selfId, all) {
+  const box = partySlotsContainer();
   const cards = partyCardsInPage();
+  let row = document.getElementById("mwi-party-tools-row");
+  if (!box || !cards.length) { row?.remove(); return; }
+  if (!row || row.previousElementSibling !== box) {
+    row?.remove();
+    row = document.createElement("div");
+    row.id = "mwi-party-tools-row";
+    row.className = "mwi-ui";
+    box.insertAdjacentElement("afterend", row);
+  }
+  const rowRect = row.getBoundingClientRect();
+  const tops = new Set(cards.map(c => Math.round(c.getBoundingClientRect().top)));
+  const stacked = tops.size > 1;
+  row.classList.toggle("stacked", stacked);
+
+  const wanted = new Set();
   cards.forEach((card, index) => {
+    // 卡片顺序就是 partySlotMap 的顺序（空位也有卡片）；有名字就再按名字核对一次。
     const name = card.querySelector('[class*="CharacterName_name"]')?.textContent?.trim();
-    const member = members.find(m => m.name && m.name === name) || (name ? null : members[index]);
-    if (!member) return;
-    let bar = card.querySelector(":scope > .mwi-party-tools");
-    if (!bar) {
-      bar = document.createElement("div");
-      bar.className = "mwi-party-tools";
-      // 卡片本身点了会开游戏的队员菜单，按钮点击不往上冒。
-      bar.addEventListener("click", e => e.stopPropagation());
-      bar.addEventListener("pointerdown", e => e.stopPropagation());
-      for (const role of ["loadout", "profile", "copy"]) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "mwi-party-btn";
-        b.dataset.role = role;
-        bar.appendChild(b);
-      }
-      card.appendChild(bar);
+    let member = slotsAll[index];
+    if (name && member?.name !== name) member = slotsAll.find(m => m?.name === name) || null;
+    if (!member?.characterID) return;
+    const key = String(member.characterID);
+    wanted.add(key);
+    let g = row.querySelector(`.mwi-party-tools[data-char-id="${key}"]`);
+    if (!g) {
+      g = document.createElement("div");
+      g.className = "mwi-party-tools";
+      g.dataset.charId = key;
+      const label = document.createElement("span");
+      label.className = "mwi-party-name";
+      g.append(label, makePartyBtn("loadout"), makePartyBtn("profile"), makePartyBtn("copy"));
+      const note = document.createElement("span");
+      note.className = "mwi-party-note";
+      g.appendChild(note);
+      row.appendChild(g);
     }
-    bar.dataset.charId = String(member.characterID);
-    const entry = partySharedCache[String(member.characterID)] || {};
+    if (stacked) { g.style.left = ""; g.style.width = ""; }
+    else {
+      const r = card.getBoundingClientRect();
+      g.style.left = `${r.left - rowRect.left}px`;
+      g.style.width = `${r.width}px`;
+    }
+    const isSelf = selfId != null && key === String(selfId);
+    const entry = partySharedCache[key] || {};
     const stale = partyLoadoutStale(member.characterID, member.characterLoadoutID);
-    const [loBtn, prBtn, cpBtn] = bar.querySelectorAll(".mwi-party-btn");
+    const importable = partyMemberImport(all, member, selfId);
+    const [label, loBtn, prBtn, cpBtn] = g.querySelectorAll(".mwi-party-name, .mwi-party-btn");
+    const note = g.querySelector(".mwi-party-note");
+    label.textContent = member.name;
+    // 自己的数据直接从游戏 state 取，不用读；没选组队配装时提示一下。
+    loBtn.style.display = isSelf ? "none" : "";
+    prBtn.style.display = isSelf ? "none" : "";
+    note.textContent = isSelf ? (importable ? t("partySelfLive") : t("partySelfNoLoadout")) : "";
+    note.style.display = isSelf ? "" : "none";
     loBtn.textContent = t("partyReadLoadout") + (entry.loadout ? (stale ? " ⚠" : " ✓") : "");
     loBtn.classList.toggle("done", !!entry.loadout && !stale);
     loBtn.classList.toggle("stale", stale);
@@ -1219,7 +1309,7 @@ function decoratePartyCards(members, selfId, all) {
     prBtn.title = fmtAgo(entry.profile?.at);
     cpBtn.textContent = t("partyCopy");
     cpBtn.classList.add("copy");
-    cpBtn.style.display = partyMemberImport(all, member, selfId) ? "" : "none";
+    cpBtn.style.display = importable ? "" : "none";
     loBtn.onclick = async () => {
       loBtn.disabled = true; loBtn.textContent = t("partyReading");
       try { await requestPartyData("loadout", member); } finally { loBtn.disabled = false; schedulePartyTick(); }
@@ -1237,6 +1327,28 @@ function decoratePartyCards(members, selfId, all) {
       } catch { showToast(t("copyFail")); }
     };
   });
+  row.querySelectorAll(".mwi-party-tools").forEach(g => { if (!wanted.has(g.dataset.charId)) g.remove(); });
+  // 横排时组是绝对定位的，行高按最高的一组撑开。
+  row.style.height = stacked ? "" : `${Math.max(0, ...Array.from(row.children).map(g => g.offsetHeight))}px`;
+}
+
+// 自己的组队配装：队伍位选的那套，直接从游戏 state 拼（和读取自己角色同一套转换）。
+let partySelfSource = null;
+async function updateSelfPartyEntry(st, selfMember) {
+  const lid = selfMember?.characterLoadoutID;
+  const l = lid ? st.characterLoadoutDict?.[lid] : null;
+  if (!l || l.actionTypeHrid !== "/action_types/combat") return;
+  if (partySelfSource?.l === l && partySelfSource?.lid === lid) return;
+  partySelfSource = { l, lid };
+  const id = String(st.character.id);
+  const parsed = convertStateToLoadoutJson(st, id, l);
+  parsed.player.equipment = updateEquipmentWithHighestLevel(parsed.player.equipment, extractHighestItemInfo(st.characterItemMap || new Map()));
+  delete parsed.zone;
+  delete parsed.simulationTime;
+  const data = convertLoadoutToImportFormat(parsed, {});
+  const prev = partySharedCache[id]?.self;
+  if (prev && String(prev.slotLoadoutId) === String(lid) && JSON.stringify(prev.data) === JSON.stringify(data)) return;
+  await savePartyShared(id, { name: st.character.name || "", self: { data, at: Date.now(), slotLoadoutId: lid } });
 }
 
 let partyTickTimer = null, partyTickRunning = false, partySnapshotSig = "";
@@ -1257,8 +1369,11 @@ async function partyTick() {
   const st = node?.state;
   if (!st) return;
   const members = partyMembersFrom(st.partyInfo);
+  const slotsAll = Object.values(st.partyInfo?.partySlotMap || {}).map(s => s?.characterID ? members.find(m => m.characterID === s.characterID) : null);
   const selfId = st.character?.id ?? null;
   const visible = partyCardsInPage().length > 0;
+  const selfMember = members.find(m => String(m.characterID) === String(selfId));
+  if (selfMember) await updateSelfPartyEntry(st, selfMember);
 
   // 用户自己点游戏里的"资料"也顺手缓存。配装只在组队页开着、且是队员时才收：
   // 公会试炼的"查看配装"回的是试炼配装，不是组队配装。
@@ -1285,17 +1400,19 @@ async function partyTick() {
     }
   }
 
-  if (visible) decoratePartyCards(members, selfId, await loadAllData());
+  if (visible) decoratePartyCards(slotsAll, selfId, await loadAllData());
+  else document.getElementById("mwi-party-tools-row")?.remove();
 }
 
 function startPartyWatcher() {
   const obs = new MutationObserver(() => schedulePartyTick());
   obs.observe(document.body, { childList: true, subtree: true });
+  window.addEventListener("resize", () => schedulePartyTick());
   schedulePartyTick();
 }
 
-// 模拟器页：按队伍顺序填 1..5 号位，一次导入。缺数据的队员跳过并提示；
-// 各序号的绑定也换成这支队伍，下次打开面板自动载入的就是它。
+// 模拟器页：按队伍顺序填模拟器的 1..5 号玩家，一次导入。缺数据的队员跳过并提示。
+// 和插件面板的序号绑定无关，不读也不改绑定。
 async function loadPartyIntoSimulator() {
   const snap = partySnapshotCache;
   if (!IS_SIM || !snap?.members?.length) { showToast(t("partyNone")); return 0; }
@@ -1311,7 +1428,6 @@ async function loadPartyIntoSimulator() {
   for (let slot = 1; slot <= 5; slot++) {
     const input = document.querySelector(`#inputSetGroupCombatplayer${slot}`);
     const hit = picked[slot];
-    setSlotBinding(slot, hit ? hit.binding : null);
     if (!input) continue;
     setInputValue(input, hit ? JSON.stringify(hit.data) : "");
     const tabLink = $(`#player${slot}-tab`);
@@ -1327,14 +1443,91 @@ async function loadPartyIntoSimulator() {
   return n;
 }
 
+// 一个队员现在的状态：ready / noLoadout / stale / noProfile。
+function partyMemberState(all, member, selfId) {
+  if (partyMemberImport(all, member, selfId)) return "ready";
+  const entry = partySharedCache[String(member.characterID)];
+  if (!entry?.loadout) return "noLoadout";
+  if (partyLoadoutStale(member.characterID, member.characterLoadoutID)) return "stale";
+  if (!entry.profile) return "noProfile";
+  return "noLoadout";
+}
+
+const PARTY_STATE_TEXT = { ready: "partyStateReady", noLoadout: "partyStateNoLoadout", noProfile: "partyStateNoProfile", stale: "partyStateStale" };
+const PARTY_BANNER_HIDDEN_KEY = "mwiPartyBannerHiddenAt";
+
+// 模拟器主页顶部的黄色横幅：队伍成员和各自的数据状态，点按钮载入整支队伍。
+// 点 ✕ 隐藏，直到队伍快照变了（at 变化）再出现。
+let partyBannerSeq = 0;
+async function renderPartyBanner() {
+  if (!IS_SIM_MAIN_PAGE || !document.body) return;
+  const seq = ++partyBannerSeq;
+  const snap = partySnapshotCache;
+  let banner = document.getElementById("mwi-party-banner");
+  let hiddenAt = null;
+  try { hiddenAt = localStorage.getItem(PARTY_BANNER_HIDDEN_KEY); } catch { }
+  if (!snap?.members?.length || (hiddenAt && String(hiddenAt) === String(snap.at))) { banner?.remove(); return; }
+  const all = await loadAllData();
+  if (seq !== partyBannerSeq) return;
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "mwi-party-banner";
+    banner.className = "mwi-ui";
+    // 放在"黑暗模式"那排按钮下面的空位里；找不到就放页面最上面。
+    const anchor = document.getElementById("darkModeToggle")?.closest(".d-flex");
+    if (anchor) anchor.insertAdjacentElement("afterend", banner);
+    else document.body.prepend(banner);
+  }
+  const rows = snap.members.slice(0, 5).map(m => ({ m, state: partyMemberState(all, m, snap.selfId) }));
+  const ready = rows.filter(r => r.state === "ready").length;
+  banner.innerHTML = "";
+  const label = document.createElement("span");
+  label.className = "mwi-pb-label";
+  label.textContent = t("partyLabel");
+  banner.appendChild(label);
+  for (const r of rows) {
+    const chip = document.createElement("span");
+    chip.className = "mwi-pb-member " + (r.state === "ready" ? "ok" : "miss");
+    chip.textContent = `${r.m.name || "#" + r.m.characterID} ${r.state === "ready" ? "✓" : "✗"} ${t(PARTY_STATE_TEXT[r.state])}`;
+    banner.appendChild(chip);
+  }
+  const load = document.createElement("button");
+  load.type = "button";
+  load.className = "mwi-pb-load";
+  load.textContent = `${t("partyLoad")} (${ready}/${rows.length})`;
+  load.disabled = ready === 0;
+  load.onclick = async () => {
+    await loadPartyIntoSimulator();
+    renderPartyBanner();
+  };
+  banner.appendChild(load);
+  if (ready < rows.length) {
+    const hint = document.createElement("span");
+    hint.className = "mwi-pb-hint";
+    hint.textContent = t("partyBannerHint");
+    banner.appendChild(hint);
+  }
+  const close = document.createElement("span");
+  close.className = "mwi-pb-close";
+  close.textContent = "✕";
+  close.title = t("partyBannerHide");
+  close.onclick = () => {
+    try { localStorage.setItem(PARTY_BANNER_HIDDEN_KEY, String(snap.at)); } catch { }
+    banner.remove();
+  };
+  banner.appendChild(close);
+}
+
 GM_addValueChangeListener(PARTY_SHARED_KEY, async () => {
   await loadPartyCaches();
   if (IS_MILKY) schedulePartyTick();
   window.__mwi_panel?.refresh?.();
+  renderPartyBanner();
 });
 GM_addValueChangeListener(PARTY_SNAPSHOT_KEY, async () => {
   await loadPartyCaches();
   window.__mwi_panel?.refresh?.();
+  renderPartyBanner();
 });
 
 function waitForGameReady(timeoutMs = 8000, interval = 300) {
@@ -1455,10 +1648,6 @@ async function createFloatingUI() {
       <span id="mwi-slot-binding-text"></span>
       <span id="mwi-slot-unbind" data-mwi-i18n="unbind"></span>
       <span id="mwi-slot-unbind-all" data-mwi-i18n="unbindAll"></span>
-    </div>
-    <div id="mwi-party-row" class="mwi-small-muted">
-      <span id="mwi-party-text"></span>
-      <button id="mwi-party-load" class="mwi-item-btn mwi-btn-text" data-mwi-i18n="partyLoad"></button>
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
       <div class="mwi-section-label mwi-small-muted" data-mwi-i18n="character"></div>
@@ -1730,7 +1919,7 @@ async function createFloatingUI() {
         // 序号有绑定就跳到绑定的角色，配装列表里会高亮绑定的那套。
         const binding = IS_SIM ? loadSlotBindings()[i] : null;
         const hit = binding && resolveSlotBinding(await loadAllData(), binding);
-        if (hit && !binding.shared && selectedSlot === i && selectedCharacterId !== String(binding.charId)) {
+        if (hit && selectedSlot === i && selectedCharacterId !== String(binding.charId)) {
           selectedCharacterId = String(binding.charId);
           await renderCharacters();
         }
@@ -2006,31 +2195,8 @@ async function createFloatingUI() {
     refreshBtn.classList.remove("mwi-refreshing");
   });
 
-  const partyRow = $("#mwi-party-row"), partyText = $("#mwi-party-text"), partyLoadBtn = $("#mwi-party-load");
-
-  async function renderParty() {
-    if (!partyRow) return;
-    const snap = partySnapshotCache;
-    if (!IS_SIM || !snap?.members?.length) { partyRow.style.display = "none"; return; }
-    const isCurrent = beginRender("party");
-    const all = await loadAllData();
-    if (!isCurrent()) return;
-    const rows = snap.members.slice(0, 5).map(m => ({ m, ok: !!partyMemberImport(all, m, snap.selfId) }));
-    partyRow.style.display = "flex";
-    partyText.innerText = `${t("partyLabel")}: ` + rows.map(r => `${r.m.name || "#" + r.m.characterID} ${r.ok ? "✓" : "✗"}`).join(", ");
-    partyText.title = rows.map(r => t(r.ok ? "partyMemberReady" : "partyMemberMissing", { name: r.m.name || "#" + r.m.characterID })).join("\n");
-    partyLoadBtn.disabled = !rows.some(r => r.ok);
-  }
-
-  partyLoadBtn?.addEventListener("click", async () => {
-    await loadPartyIntoSimulator();
-    renderSlots();
-    renderLoadouts();
-    renderParty();
-  });
-
   function refreshPanelUI() {
-    renderParty();
+    renderPartyBanner();
     renderSlots();
     renderCharacters();
     renderLoadouts();
@@ -2445,6 +2611,7 @@ async function main() {
     await mirrorStoreToPage();
     if (IS_SIM && !IS_SIM_MAIN_PAGE) return;
     await loadPartyCaches();
+    renderPartyBanner();
     const s = await getSettings();
     window.__mwi_settings_cache = Object.assign({}, DEFAULT_SETTINGS, s);
     await createFloatingUI();
