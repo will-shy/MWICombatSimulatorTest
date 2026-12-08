@@ -9,3 +9,4 @@ establishes or changes a rule.
 | Area | Doc |
 | --- | --- |
 | Optimization (`optimization.html`, `src/optimization.js`) | `docs/optimization.md` |
+| Loadout plugin (`plugin/import.user.js`) | `docs/plugin.md` |
