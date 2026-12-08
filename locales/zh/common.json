@@ -112,7 +112,6 @@
             "infernal_abyss": "地",
             "dragon_planet": "龙"
         },
-        "hours": "{{count}}小时",
         "doubleDuration": "时长翻倍",
         "selectAllPlayers": "全选"
     },

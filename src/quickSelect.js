@@ -127,9 +127,7 @@ function initDurationButtons() {
 
     for (const hours of DURATION_PRESETS) {
         const button = makeButton(() => setHours(hours));
-        relabelers.push(() => {
-            button.textContent = i18next.t("common:quickSelect.hours", { count: hours, defaultValue: hours + "h" });
-        });
+        button.textContent = String(hours);
         row.appendChild(button);
     }
     input.closest(".input-group").insertAdjacentElement("afterend", row);
