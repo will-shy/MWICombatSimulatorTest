@@ -159,6 +159,10 @@
     "labyrinthUpgrades" : "迷宫升级",
     "labyrinthUpgradesShort" : "迷宫",
     "pluginDownload" : "下载插件",
+    "abilityGroups": {
+        "heal": "治疗",
+        "buff": "增益"
+    },
     "labyrinthUpgradeNames" : {
         "/labyrinth_upgrades/combat_damage" : "战斗伤害",
         "/labyrinth_upgrades/attack_speed" : "攻击速度",

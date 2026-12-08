@@ -161,6 +161,10 @@
   "labyrinthUpgrades": "Labyrinth Upgrades",
   "labyrinthUpgradesShort": "Labyrinth",
   "pluginDownload": "Download plugin",
+  "abilityGroups": {
+    "heal": "Heal",
+    "buff": "Buff"
+  },
   "labyrinthUpgradeNames": {
     "/labyrinth_upgrades/combat_damage": "Combat Damage",
     "/labyrinth_upgrades/attack_speed": "Attack Speed",
