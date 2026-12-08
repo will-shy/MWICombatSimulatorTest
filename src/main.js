@@ -315,6 +315,30 @@ function getCharacterName(playerId) {
     return tab ? tab.textContent.trim() : "";
 }
 
+// Exports carry the tab name as an optional "characterName" (the key the import userscript writes
+// too). A default "Player N" name is left out, so importing it never overwrites a name you typed.
+function exportedCharacterName(playerId) {
+    const name = getCharacterName(playerId);
+    return name && !/^Player \d+$/.test(name) ? { characterName: name } : {};
+}
+
+// Renames the tab when an imported set carries a name; sets without one leave the tab as it is.
+function applyImportedCharacterName(playerId, set) {
+    const name = typeof set?.characterName === "string" ? set.characterName.trim() : "";
+    const tab = document.getElementById("player" + playerId + "-tab");
+    if (name && tab) {
+        tab.textContent = name;
+    }
+}
+
+function applyImportedCharacterNames() {
+    for (const [playerId, json] of Object.entries(playerDataMap)) {
+        try {
+            applyImportedCharacterName(playerId, JSON.parse(json));
+        } catch (e) { /* a broken slot fails on its own when the tab is opened */ }
+    }
+}
+
 function loadCharacterBonusCache() {
     try {
         return JSON.parse(localStorage.getItem(CHARACTER_BONUS_CACHE_KEY)) ?? {};
@@ -4780,6 +4804,7 @@ async function applySharedGroupFromUrl() {
             return;
         }
         playerDataMap = JSON.parse(text);
+        applyImportedCharacterNames();
         updateNextPlayer(currentPlayerTabId);
         updateState();
         updateUI();
@@ -4842,7 +4867,8 @@ function doSoloExport() {
         achievements: player.achievements,
         labyrinthUpgrades: player.labyrinthUpgrades,
         shrines: player.shrines,
-        abilityLevels: knownAbilityLevels
+        abilityLevels: knownAbilityLevels,
+        ...exportedCharacterName(currentPlayerTabId)
     };
     try {
         navigator.clipboard.writeText(JSON.stringify(state)).then(() => alert("Current set has been copied to clipboard."));
@@ -4876,6 +4902,7 @@ function doGroupImport() {
         playerDataMap = JSON.parse(value);
         needUpdateCurrentTab = true;
     }
+    applyImportedCharacterNames();
 
     if (needUpdateCurrentTab) {
         updateNextPlayer(currentPlayerTabId);
@@ -4885,6 +4912,7 @@ function doGroupImport() {
 function doSoloImport() {
     let importSet = document.getElementById("inputSetSolo").value;
     importSet = JSON.parse(importSet);
+    applyImportedCharacterName(currentPlayerTabId, importSet);
     normalizeImportedShrines(importSet);
     ["stamina", "intelligence", "attack", "melee", "defense", "ranged", "magic"].forEach((skill) => {
         let levelInput = document.getElementById("inputLevel_" + skill);
@@ -5077,7 +5105,8 @@ function savePreviousPlayer(playerId) {
         achievements: player.achievements,
         labyrinthUpgrades: player.labyrinthUpgrades,
         shrines: player.shrines,
-        abilityLevels: knownAbilityLevels
+        abilityLevels: knownAbilityLevels,
+        ...exportedCharacterName(playerId)
     };
     try {
         playerDataMap[playerId] = JSON.stringify(state);
