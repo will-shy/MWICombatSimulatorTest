@@ -26,6 +26,8 @@ import shrineDetailMap from "./combatsimulator/data/shrineDetailMap.json"
 import { computeRecoverStats, REGEN_TICK_SECONDS } from "./recoverStats.js";
 import { saveShare, loadShare, shareUrl, shareKeyFromUrl, showToast } from "./shareLink.js";
 import { initQuickSelect } from "./quickSelect.js";
+import { initAbilityPickers } from "./abilityPicker.js";
+import { playerAbilities } from "./combatsimulator/playerAbilities.js";
 
 import patchNote from "../patchNote.json";
 
@@ -1326,10 +1328,11 @@ function initAbilitiesSection() {
         inputElement.value = 1;
 
         let gameAbilities;
+        // Only abilities a player can learn (from a book); monster-only ones like Promote are left out.
         if (i == 0) {
-            gameAbilities = Object.values(abilityDetailMap).filter(x => x.isSpecialAbility).sort((a, b) => a.sortIndex - b.sortIndex);
+            gameAbilities = playerAbilities().filter(x => x.isSpecialAbility).sort((a, b) => a.sortIndex - b.sortIndex);
         } else {
-            gameAbilities = Object.values(abilityDetailMap).filter(x => !x.isSpecialAbility).sort((a, b) => a.sortIndex - b.sortIndex);
+            gameAbilities = playerAbilities().filter(x => !x.isSpecialAbility).sort((a, b) => a.sortIndex - b.sortIndex);
         }
 
 
@@ -5650,6 +5653,7 @@ initLevelSection();
 initFoodSection();
 initDrinksSection();
 initAbilitiesSection();
+initAbilityPickers();
 initZones();
 initDungeons();
 initQuickSelect();

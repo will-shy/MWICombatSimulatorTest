@@ -168,6 +168,48 @@
             width: 4rem;
         }
 
+        /* Ability pickers (src/abilityPicker.js): a form-select look with the ability icon in front. */
+        .form-select.ability-picker-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            text-align: left;
+            overflow: hidden;
+        }
+        .ability-picker-label {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .ability-picker-icon {
+            width: 20px;
+            height: 20px;
+            flex: none;
+        }
+        .dropdown-menu.ability-picker-menu {
+            max-height: 60vh;
+            overflow-y: auto;
+            min-width: 14rem;
+        }
+        .ability-picker-menu .dropdown-header {
+            font-weight: 600;
+        }
+        body.dark-mode .ability-picker-menu {
+            background-color: #333;
+            border-color: #555;
+        }
+        body.dark-mode .ability-picker-menu .dropdown-item {
+            color: #f0f0f0;
+        }
+        body.dark-mode .ability-picker-menu .dropdown-item:hover,
+        body.dark-mode .ability-picker-menu .dropdown-item:focus {
+            background-color: #444;
+        }
+        body.dark-mode .ability-picker-menu .dropdown-header {
+            color: #aaa;
+        }
+
         .outlined-box {
             border: 1px solid #ccc; /* Border color */
             border-radius: 4px; /* Rounded corners */
