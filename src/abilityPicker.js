@@ -6,7 +6,7 @@
 // select.value directly (imports, slot swaps) is picked up by a per-element value hook.
 
 import abilityDetailMap from "./combatsimulator/data/abilityDetailMap.json";
-import { ABILITY_GROUPS, abilityGroup } from "./combatsimulator/playerAbilities.js";
+import { ABILITY_GROUPS, abilityBookLevel, abilityGroup } from "./combatsimulator/playerAbilities.js";
 
 const SPRITE = "abilities_sprite.svg";
 const pickers = [];
@@ -78,7 +78,10 @@ function buildPicker(select, grouped) {
             return;
         }
         for (const group of ABILITY_GROUPS) {
-            const hrids = values.filter((hrid) => hrid && abilityDetailMap[hrid] && abilityGroup(abilityDetailMap[hrid]) === group);
+            // Within a group, highest book level requirement first; ties keep the game's order.
+            const hrids = values
+                .filter((hrid) => hrid && abilityDetailMap[hrid] && abilityGroup(abilityDetailMap[hrid]) === group)
+                .sort((a, b) => abilityBookLevel(b) - abilityBookLevel(a));
             if (hrids.length === 0) continue;
             const header = document.createElement("li");
             header.innerHTML = '<h6 class="dropdown-header"></h6>';
