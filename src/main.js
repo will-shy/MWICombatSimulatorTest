@@ -5341,7 +5341,7 @@ async function fetchPrices() {
     try {
 
         let btn = document.querySelector('#buttonGetPrices');
-        btn.style.backgroundColor = 'green';
+        btn.classList.replace('btn-primary', 'btn-success');
 
         const pricesJson = await response.json();
 
