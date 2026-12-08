@@ -4773,10 +4773,24 @@ function applyPendingSoloImport() {
 
 // A group export (and a share link) carries the group's zone and difficulty tier beside the player
 // slots "1".."5": { "1": "<player json>", ..., zone: "/actions/combat/...", difficultyTier: "5" }.
-// `zone` is a dungeon's hrid when Sim Dungeon is on. playerDataMap itself only ever holds the player
-// slots.
+// `zone` is a dungeon's hrid when Sim Dungeon is on, and `players` lists the player slots ticked to
+// simulate, e.g. [1, 2, 3]. playerDataMap itself only ever holds the player slots.
 const GROUP_ZONE_KEY = "zone";
 const GROUP_TIER_KEY = "difficultyTier";
+const GROUP_PLAYERS_KEY = "players";
+
+function selectedPlayerSlots() {
+    return [...document.querySelectorAll(".player-checkbox")]
+        .filter((box) => box.checked)
+        .map((box) => Number(box.id.replace("player", "")));
+}
+
+function setSelectedPlayerSlots(slots) {
+    const wanted = new Set(slots.map(Number));
+    document.querySelectorAll(".player-checkbox").forEach((box) => {
+        box.checked = wanted.has(Number(box.id.replace("player", "")));
+    });
+}
 
 function groupExportText() {
     return JSON.stringify({
@@ -4785,6 +4799,7 @@ function groupExportText() {
             ? document.getElementById("selectDungeon").value
             : document.getElementById("selectZone").value,
         [GROUP_TIER_KEY]: document.getElementById("selectDifficulty").value,
+        [GROUP_PLAYERS_KEY]: selectedPlayerSlots(),
     });
 }
 
@@ -4803,9 +4818,11 @@ function setDungeonMode(on) {
 // Splits a parsed group export into its player slots and applies the group's zone and tier. A dungeon
 // switches Sim Dungeon on and picks it. A zone switches it off; each player's own set also carries a
 // zone, applied whenever that player's tab is opened, so the group's zone is written into every slot
-// as well, otherwise switching tabs would undo it. The tier is set last: dungeon mode disables T3+.
+// as well, otherwise switching tabs would undo it. The tier is set after the mode (dungeon mode
+// disables T3+), and so is the player selection: switching the mode ticks or clears every player. An
+// export without a `players` list selects the slots it holds.
 function takeGroupExport(parsed) {
-    const { [GROUP_ZONE_KEY]: zone, [GROUP_TIER_KEY]: tier, ...players } = parsed || {};
+    const { [GROUP_ZONE_KEY]: zone, [GROUP_TIER_KEY]: tier, [GROUP_PLAYERS_KEY]: selected, ...players } = parsed || {};
     const zoneSelect = document.getElementById("selectZone");
     const dungeonSelect = document.getElementById("selectDungeon");
     if (typeof zone === "string" && hasOption(dungeonSelect, zone)) {
@@ -4828,6 +4845,7 @@ function takeGroupExport(parsed) {
     if (hasOption(difficultySelect, tier)) {
         difficultySelect.value = String(tier);
     }
+    setSelectedPlayerSlots(Array.isArray(selected) ? selected : Object.keys(players).filter((slot) => /^[1-5]$/.test(slot)));
     return players;
 }
 

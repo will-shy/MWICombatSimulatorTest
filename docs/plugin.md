@@ -60,16 +60,19 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
   every member's set as `zone`; a dungeon is not (a player's `zone` goes into the zone list on every tab
   switch, and a dungeon hrid there blanks it). After the import: a dungeon turns **Sim Dungeon**
   (`#simDungeonToggle`) on, through its own change event, which also ticks all five players, and picks
-  it in `#selectDungeon`; a regular zone turns it off and picks the zone. The tier is set last, since
-  dungeon mode disables T3+. A zone in neither list changes nothing.
+  it in `#selectDungeon`; a regular zone turns it off and picks the zone. The tier is set after the
+  mode, since dungeon mode disables T3+. A zone in neither list changes nothing. Last, exactly the
+  players it filled are ticked (`.player-checkbox`): switching the mode ticks or clears all five.
   It always shows while there is a party snapshot; there is no close button.
 - **Duration:** the plugin's fallback `simulationTime` for its own loadouts is 100 (the game has none),
   matching the sim page's default.
 - **Group export / share** (sim page, `src/main.js`): the group JSON carries `zone` and `difficultyTier`
-  beside the player slots `"1"`..`"5"`; with Sim Dungeon on, `zone` is the dungeon. Import (and opening
-  a share link) applies them the same way as Load party: a dungeon turns Sim Dungeon on and picks it; a
-  zone turns it off, picks it and is written into every player's set (a player's own `zone` is applied
-  whenever their tab opens).
+  beside the player slots `"1"`..`"5"`, plus `players`, the ticked player slots (e.g. `[1,2,3,4]`);
+  with Sim Dungeon on, `zone` is the dungeon. Export and the share link build the same text
+  (`groupExportText`), import and opening a share link apply it the same way (`takeGroupExport`): a
+  dungeon turns Sim Dungeon on and picks it; a zone turns it off, picks it and is written into every
+  player's set (a player's own `zone` is applied whenever their tab opens); then the tier, then the
+  player selection (an export without `players` selects the slots it holds).
   `playerDataMap` itself only holds the player slots; exports without the two keys still load.
 - **Separate from slot bindings.** Load party only fills the sim's import inputs and clicks Import; it
   never reads or writes the plugin panel's slot bindings.
