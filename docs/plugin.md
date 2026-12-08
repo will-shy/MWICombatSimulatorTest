@@ -16,9 +16,11 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
     text, longest name first. Not by position: the cards are not in `partySlotMap` order. Empty slots
     have no name and get nothing. The member whose id is `state.character.id` is you.
   - Teammates: **Read loadout**, **Read profile**, and **Copy** only once the import is complete.
-  - Yourself: no read buttons. Your entry is built from game state: `characterLoadoutDict` at your
-    slot's `characterLoadoutID`, through the same `convertStateToLoadoutJson` + highest-owned-item
-    step as reading your own character, and cached as `self`. No party loadout selected: a hint, no Copy.
+  - Yourself, and your other characters in the party: no read buttons. They come from the plugin's
+    character store (`mwi_combat_loadouts_v1`, the same list the plugin panel shows: every character this
+    browser has read), the loadout with their slot's `characterLoadoutID`. While you are in a party, your
+    game tab re-reads your character (`readAndSaveCurrentPageConfig`) whenever your slot's loadout, or that
+    loadout object in game state, changes. No party loadout selected: a hint, no Copy.
 - **Reads go through the game, in the background.** The plugin calls the game's own handlers on its main
   component (found by walking the React fiber up from `GamePage` to the node with `handleViewLoadout`):
   `handleViewLoadout(id, "party")` and `handleViewProfile(name)`. The reply lands in that component's
@@ -37,21 +39,16 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
     `convertLoadoutToImportFormat` never fills them from your own page.
   - Only the 5 equipped abilities' levels are known for a teammate.
 - **Cache** (GM storage, shared by both sites): `mwi_party_shared_v1` = `{ [characterId]: { name,
-  loadout: { data, at, slotLoadoutId }, profile: { data, at }, self: { data, at, slotLoadoutId } } }`,
+  loadout: { data, at, slotLoadoutId }, profile: { data, at } } }`,
   stored already parsed. A profile the user opens anywhere in the game is cached too. A loadout is only
   cached passively while the party page is showing and the character is in the party: the guild
   trial's View Loadout returns the trial loadout, which is a different one.
-- **Which data a member's import uses** (`partyMemberImport`), first that applies:
-  1. their `self` entry, written by that character's own game tab from game state, when its
-     `slotLoadoutId` is the loadout their party slot names now;
-  2. the plugin's saved loadout of that character with that id (your own characters);
-  3. the read loadout + profile.
-  With several of your own characters in the party, each open in its own game tab, every tab writes
-  its own `self` entry to GM storage, so all of them count everywhere and survive a refresh. Their cards
-  get no read buttons ("from its own game tab").
+- **Which data a member's import uses** (`partyMemberImport`): the plugin's saved loadout of that
+  character with the id their party slot names (your own characters, any game tab of this browser, kept
+  across refreshes); otherwise the read loadout + profile.
 - **Stale loadout:** `slotLoadoutId` is the member's `partySlotMap[*].characterLoadoutID` when the
   loadout was read. If the slot names a different id now, they changed their party loadout: Read
-  loadout shows ⚠ and the member is not complete. Same check for your own `self` entry.
+  loadout shows ⚠ and the member is not complete.
 - **Party snapshot:** `mwi_party_snapshot_v1` = `{ selfId, members: [{ characterID,
   characterLoadoutID, name }], actionHrid, difficultyTier, at }`, in party order, written on the game
   page whenever it changes. Leaving the party keeps the last one.
