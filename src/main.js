@@ -4773,14 +4773,17 @@ function applyPendingSoloImport() {
 
 // A group export (and a share link) carries the group's zone and difficulty tier beside the player
 // slots "1".."5": { "1": "<player json>", ..., zone: "/actions/combat/...", difficultyTier: "5" }.
-// playerDataMap itself only ever holds the player slots.
+// `zone` is a dungeon's hrid when Sim Dungeon is on. playerDataMap itself only ever holds the player
+// slots.
 const GROUP_ZONE_KEY = "zone";
 const GROUP_TIER_KEY = "difficultyTier";
 
 function groupExportText() {
     return JSON.stringify({
         ...playerDataMap,
-        [GROUP_ZONE_KEY]: document.getElementById("selectZone").value,
+        [GROUP_ZONE_KEY]: document.getElementById("simDungeonToggle").checked
+            ? document.getElementById("selectDungeon").value
+            : document.getElementById("selectZone").value,
         [GROUP_TIER_KEY]: document.getElementById("selectDifficulty").value,
     });
 }
@@ -4789,13 +4792,27 @@ function hasOption(select, value) {
     return value != null && [...select.options].some((option) => option.value === String(value) && !option.disabled);
 }
 
-// Splits a parsed group export into its player slots and applies the group's zone and tier. Each
-// player's own set also carries a zone, which is applied whenever that player's tab is opened, so the
-// group's zone is written into every slot as well; otherwise switching tabs would undo it.
+function setDungeonMode(on) {
+    const toggle = document.getElementById("simDungeonToggle");
+    if (toggle.checked !== on) {
+        toggle.checked = on;
+        toggle.dispatchEvent(new Event("change"));
+    }
+}
+
+// Splits a parsed group export into its player slots and applies the group's zone and tier. A dungeon
+// switches Sim Dungeon on and picks it. A zone switches it off; each player's own set also carries a
+// zone, applied whenever that player's tab is opened, so the group's zone is written into every slot
+// as well, otherwise switching tabs would undo it. The tier is set last: dungeon mode disables T3+.
 function takeGroupExport(parsed) {
     const { [GROUP_ZONE_KEY]: zone, [GROUP_TIER_KEY]: tier, ...players } = parsed || {};
     const zoneSelect = document.getElementById("selectZone");
-    if (typeof zone === "string" && hasOption(zoneSelect, zone)) {
+    const dungeonSelect = document.getElementById("selectDungeon");
+    if (typeof zone === "string" && hasOption(dungeonSelect, zone)) {
+        setDungeonMode(true);
+        dungeonSelect.value = zone;
+    } else if (typeof zone === "string" && hasOption(zoneSelect, zone)) {
+        setDungeonMode(false);
         for (const [slot, json] of Object.entries(players)) {
             try {
                 const set = JSON.parse(json);
