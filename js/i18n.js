@@ -2265,7 +2265,8 @@
                         "/abilities/critical_aura": "Critical Aura",
                         "/abilities/mystic_aura": "Mystic Aura",
                         "/abilities/promote": "Promote",
-                        "/abilities/dragonbreath": "Dragonbreath"
+                        "/abilities/dragonbreath": "Dragonbreath",
+                        "/abilities/meteor_shower": "Meteor Shower"
                     },
                     abilityDescriptions: {
                         "/abilities/poke": "Pokes the targeted enemy",
@@ -2325,7 +2326,8 @@
                         "/abilities/critical_aura": "Increases critical rate and critical damage for all allies. Effect increases by (0.005x) per caster's Ranged level",
                         "/abilities/mystic_aura": "Increases elemental amplify for all allies. Effect increases by (0.005x) per caster's Magic level",
                         "/abilities/promote": "Promotes a pawn",
-                        "/abilities/dragonbreath": "Charges up, then breathes on the targeted enemy. Hit chance and damage use the caster's Attack level against the target's Defense level, and damage is reduced by the target's Overall Resistance. Stunning or silencing the caster interrupts the charge."
+                        "/abilities/dragonbreath": "Charges up, then breathes on the targeted enemy. Hit chance and damage use the caster's Attack level against the target's Defense level, and damage is reduced by the target's Overall Resistance. Stunning or silencing the caster interrupts the charge.",
+                        "/abilities/meteor_shower": "Charges up, then rains meteors on all enemies. Stunning or silencing the caster interrupts the charge."
                     },
                     itemNames: {
                         "/items/coin": "Coin",
@@ -3281,7 +3283,30 @@
                         "/items/dragon_leather": "Dragon Leather",
                         "/items/dragon_scale": "Dragon Scale",
                         "/items/dragon_claw": "Dragon Claw",
-                        "/items/elder_eye": "Elder Eye"
+                        "/items/elder_eye": "Elder Eye",
+                        "/items/constellation_chest": "Constellation Chest",
+                        "/items/constellation_chest_key": "Constellation Chest Key",
+                        "/items/constellation_entry_key": "Constellation Entry Key",
+                        "/items/constellation_essence": "Constellation Essence",
+                        "/items/constellation_refinement_chest": "Constellation Refinement Chest",
+                        "/items/constellation_refinement_shard": "Constellation Refinement Shard",
+                        "/items/constellation_token": "Constellation Token",
+                        "/items/dracos_eye": "Draco's Eye",
+                        "/items/dragon_belt": "Dragon Belt",
+                        "/items/dragon_key_fragment": "Dragon Key Fragment",
+                        "/items/gemini_gloves": "Gemini Gloves",
+                        "/items/gemini_gloves_refined": "Gemini Gloves \u2605",
+                        "/items/gemini_sigil": "Gemini Sigil",
+                        "/items/orions_belt": "Orion's Belt",
+                        "/items/orions_belt_refined": "Orion's Belt \u2605",
+                        "/items/orions_light": "Orion's Light",
+                        "/items/orions_shield": "Orion's Shield",
+                        "/items/orions_shield_refined": "Orion's Shield \u2605",
+                        "/items/orions_star": "Orion's Star",
+                        "/items/talisman_belt": "Talisman Belt",
+                        "/items/taurus_horn": "Taurus Horn",
+                        "/items/taurus_slasher": "Taurus Slasher",
+                        "/items/taurus_slasher_refined": "Taurus Slasher \u2605"
                     },
                     itemDescriptions: {
                         "/items/coin": "Basic currency",
@@ -4236,8 +4261,31 @@
                         "/items/dragon_hide": "",
                         "/items/dragon_leather": "",
                         "/items/dragon_scale": "Material used in brewing Dragon Scale Coffee",
-                        "/items/dragon_claw": "Material used in tailoring Medium Talisman Belt",
-                        "/items/elder_eye": "Material used in crafting Advanced Talisman Core"
+                        "/items/dragon_claw": "Material used in tailoring Dragon Belt",
+                        "/items/elder_eye": "Material used in crafting Advanced Talisman Core",
+                        "/items/constellation_chest": "Received from completion of the Constellation Temple dungeon. Can be opened with Constellation Chest Key",
+                        "/items/constellation_chest_key": "Opens 1 Constellation Chest",
+                        "/items/constellation_entry_key": "Allows 1 entry into the Constellation Temple dungeon",
+                        "/items/constellation_essence": "Used for enhancing special equipment from the Constellation Temple",
+                        "/items/constellation_refinement_chest": "Received from completion of Constellation Temple dungeon (T1+). Can be opened with Constellation Chest Key",
+                        "/items/constellation_refinement_shard": "Material used in upgrading level 95 equipment from the Constellation Temple and Orion's Belt",
+                        "/items/constellation_token": "Dungeon currency from the Constellation Temple. Spend these in the Shop",
+                        "/items/dracos_eye": "Material used in crafting Expert Talisman Core",
+                        "/items/dragon_belt": "",
+                        "/items/dragon_key_fragment": "Can be used to craft dungeon keys",
+                        "/items/gemini_gloves": "",
+                        "/items/gemini_gloves_refined": "",
+                        "/items/gemini_sigil": "Material used in tailoring Gemini Gloves",
+                        "/items/orions_belt": "",
+                        "/items/orions_belt_refined": "",
+                        "/items/orions_light": "Material used in crafting Orion's Shield",
+                        "/items/orions_shield": "",
+                        "/items/orions_shield_refined": "",
+                        "/items/orions_star": "Material used in tailoring Orion's Belt",
+                        "/items/talisman_belt": "",
+                        "/items/taurus_horn": "Material used in smithing Taurus Slasher",
+                        "/items/taurus_slasher": "",
+                        "/items/taurus_slasher_refined": ""
                     },
                     itemCategoryNames: {
                         "/item_categories/currency": "Currency",
@@ -4397,8 +4445,14 @@
                         "/monsters/elder_dragon": "Elder Dragon",
                         "/monsters/frostfire_dragon": "Frostfire Dragon",
                         "/monsters/sky_dragon": "Sky Dragon",
-                        "/monsters/thorn_dragon": "Thorn Dragon",
-                        "/monsters/trial_dragonfly": "Trial Dragonfly"
+                        "/monsters/trial_dragonfly": "Trial Dragonfly",
+                        "/monsters/draco": "Draco",
+                        "/monsters/gemini": "Gemini",
+                        "/monsters/leo": "Leo",
+                        "/monsters/orion": "Orion",
+                        "/monsters/pegasus": "Pegasus",
+                        "/monsters/taurus": "Taurus",
+                        "/monsters/evergreen_dragon": "Evergreen Dragon"
                     },
                     combatTriggerDependencyNames: {
                         "/combat_trigger_dependencies/all_allies": "Allies' Total",
@@ -4461,7 +4515,9 @@
                         "/combat_trigger_conditions/vampirism": "Vampirism",
                         "/combat_trigger_conditions/weaken": "Weaken",
                         "/combat_trigger_conditions/wisdom_coffee": "Wisdom Coffee",
-                        "/combat_trigger_conditions/dragon_scale_coffee": "Dragon Scale Coffee"
+                        "/combat_trigger_conditions/dragon_scale_coffee": "Dragon Scale Coffee",
+                        "/combat_trigger_conditions/charging_status": "Charging Status",
+                        "/combat_trigger_conditions/boss_status": "Boss Status"
                     },
                     combatTriggerComparatorNames: {
                         "/combat_trigger_comparators/less_than_equal": "<=",
@@ -5238,9 +5294,23 @@
                         "/actions/tailoring/dragon_leather": "Dragon Leather",
                         "/actions/brewing/dragon_scale_coffee": "Dragon Scale Coffee",
                         "/actions/combat/frostfire_dragon": "Frostfire Dragon",
-                        "/actions/combat/thorn_dragon": "Thorn Dragon",
                         "/actions/combat/sky_dragon": "Sky Dragon",
-                        "/actions/combat/dragon_planet": "Dragon Planet"
+                        "/actions/combat/dragon_planet": "Dragon Planet",
+                        "/actions/cheesesmithing/taurus_slasher": "Taurus Slasher",
+                        "/actions/cheesesmithing/taurus_slasher_refined": "Taurus Slasher \u2605",
+                        "/actions/combat/constellation_temple": "Constellation Temple",
+                        "/actions/combat/evergreen_dragon": "Evergreen Dragon",
+                        "/actions/crafting/constellation_chest_key": "Constellation Chest Key",
+                        "/actions/crafting/constellation_entry_key": "Constellation Entry Key",
+                        "/actions/crafting/expert_talisman_core": "Expert Talisman Core",
+                        "/actions/crafting/orions_shield": "Orion's Shield",
+                        "/actions/crafting/orions_shield_refined": "Orion's Shield \u2605",
+                        "/actions/tailoring/dragon_belt": "Dragon Belt",
+                        "/actions/tailoring/gemini_gloves": "Gemini Gloves",
+                        "/actions/tailoring/gemini_gloves_refined": "Gemini Gloves \u2605",
+                        "/actions/tailoring/orions_belt": "Orion's Belt",
+                        "/actions/tailoring/orions_belt_refined": "Orion's Belt \u2605",
+                        "/actions/tailoring/talisman_belt": "Talisman Belt"
                     },
                     actionTypeNames: {
                         "/action_types/milking": "Milking",
@@ -8275,7 +8345,8 @@
                         "/abilities/critical_aura": "\u66b4\u51fb\u5149\u73af",
                         "/abilities/mystic_aura": "\u5143\u7d20\u5149\u73af",
                         "/abilities/promote": "\u664b\u5347",
-                        "/abilities/dragonbreath": "\u9f99\u606f"
+                        "/abilities/dragonbreath": "\u9f99\u606f",
+                        "/abilities/meteor_shower": "\u6d41\u661f\u96e8"
                     },
                     abilityDescriptions: {
                         "/abilities/poke": "\u6233\u5411\u76ee\u6807\u654c\u4eba",
@@ -8335,7 +8406,8 @@
                         "/abilities/critical_aura": "\u589e\u52a0\u6240\u6709\u961f\u53cb\u7684\u66b4\u51fb\u7387\u548c\u66b4\u51fb\u4f24\u5bb3\uff0c\u6548\u679c\u968f\u65bd\u6cd5\u8005\u7684\u8fdc\u7a0b\u6bcf\u7ea7\u589e\u52a0(0.005x)",
                         "/abilities/mystic_aura": "\u589e\u52a0\u6240\u6709\u961f\u53cb\u7684\u5143\u7d20\u589e\u5e45\uff0c\u6548\u679c\u968f\u65bd\u6cd5\u8005\u7684\u9b54\u6cd5\u6bcf\u7ea7\u589e\u52a0(0.005x)",
                         "/abilities/promote": "\u664b\u5347\u4e00\u4e2a\u5c0f\u5175",
-                        "/abilities/dragonbreath": "\u84c4\u529b\u540e\u5bf9\u76ee\u6807\u654c\u4eba\u55b7\u5410\u9f99\u606f\u3002\u547d\u4e2d\u7387\u548c\u4f24\u5bb3\u6309\u65bd\u6cd5\u8005\u7684\u653b\u51fb\u7b49\u7ea7\u4e0e\u76ee\u6807\u7684\u9632\u5fa1\u7b49\u7ea7\u8ba1\u7b97\uff0c\u4f24\u5bb3\u6309\u76ee\u6807\u7684\u7efc\u5408\u6297\u6027\u51cf\u514d\u3002\u7729\u6655\u6216\u6c89\u9ed8\u65bd\u6cd5\u8005\u53ef\u6253\u65ad\u84c4\u529b\u3002"
+                        "/abilities/dragonbreath": "\u84c4\u529b\u540e\u5bf9\u76ee\u6807\u654c\u4eba\u55b7\u5410\u9f99\u606f\u3002\u547d\u4e2d\u7387\u548c\u4f24\u5bb3\u6309\u65bd\u6cd5\u8005\u7684\u653b\u51fb\u7b49\u7ea7\u4e0e\u76ee\u6807\u7684\u9632\u5fa1\u7b49\u7ea7\u8ba1\u7b97\uff0c\u4f24\u5bb3\u6309\u76ee\u6807\u7684\u7efc\u5408\u6297\u6027\u51cf\u514d\u3002\u7729\u6655\u6216\u6c89\u9ed8\u65bd\u6cd5\u8005\u53ef\u6253\u65ad\u84c4\u529b\u3002",
+                        "/abilities/meteor_shower": "\u84c4\u529b\u540e\u5bf9\u6240\u6709\u654c\u4eba\u964d\u4e0b\u6d41\u661f\u96e8\u3002\u7729\u6655\u6216\u6c89\u9ed8\u65bd\u6cd5\u8005\u53ef\u6253\u65ad\u84c4\u529b\u3002"
                     },
                     itemNames: {
                         "/items/coin": "\u91d1\u5e01",
@@ -9291,7 +9363,30 @@
                         "/items/dragon_leather": "\u9f99\u76ae\u9769",
                         "/items/dragon_scale": "\u9f99\u9cde",
                         "/items/dragon_claw": "\u9f99\u722a",
-                        "/items/elder_eye": "\u5de8\u9f99\u4e4b\u773c"
+                        "/items/elder_eye": "\u5de8\u9f99\u4e4b\u773c",
+                        "/items/constellation_chest": "\u661f\u5ea7\u5b9d\u7bb1",
+                        "/items/constellation_chest_key": "\u661f\u5ea7\u5b9d\u7bb1\u94a5\u5319",
+                        "/items/constellation_entry_key": "\u661f\u5ea7\u94a5\u5319",
+                        "/items/constellation_essence": "\u661f\u5ea7\u7cbe\u534e",
+                        "/items/constellation_refinement_chest": "\u661f\u5ea7\u7cbe\u70bc\u5b9d\u7bb1",
+                        "/items/constellation_refinement_shard": "\u661f\u5ea7\u7cbe\u70bc\u788e\u7247",
+                        "/items/constellation_token": "\u661f\u5ea7\u4ee3\u5e01",
+                        "/items/dracos_eye": "\u5929\u9f99\u4e4b\u773c",
+                        "/items/dragon_belt": "\u9f99\u4e4b\u8170\u5e26",
+                        "/items/dragon_key_fragment": "\u9f99\u94a5\u5319\u788e\u7247",
+                        "/items/gemini_gloves": "\u53cc\u5b50\u624b\u5957",
+                        "/items/gemini_gloves_refined": "\u53cc\u5b50\u624b\u5957 \u2605",
+                        "/items/gemini_sigil": "\u53cc\u5b50\u5370\u8bb0",
+                        "/items/orions_belt": "\u730e\u6237\u8170\u5e26",
+                        "/items/orions_belt_refined": "\u730e\u6237\u8170\u5e26 \u2605",
+                        "/items/orions_light": "\u730e\u6237\u4e4b\u5149",
+                        "/items/orions_shield": "\u730e\u6237\u4e4b\u76fe",
+                        "/items/orions_shield_refined": "\u730e\u6237\u4e4b\u76fe \u2605",
+                        "/items/orions_star": "\u730e\u6237\u4e4b\u661f",
+                        "/items/talisman_belt": "\u7b26\u77f3\u8170\u5e26",
+                        "/items/taurus_horn": "\u91d1\u725b\u4e4b\u89d2",
+                        "/items/taurus_slasher": "\u91d1\u725b\u65a9\u5203",
+                        "/items/taurus_slasher_refined": "\u91d1\u725b\u65a9\u5203 \u2605"
                     },
                     itemDescriptions: {
                         "/items/coin": "\u57fa\u7840\u8d27\u5e01",
@@ -10246,8 +10341,31 @@
                         "/items/dragon_hide": "",
                         "/items/dragon_leather": "",
                         "/items/dragon_scale": "\u7528\u4e8e\u51b2\u6ce1\u9f99\u9cde\u5496\u5561\u7684\u6750\u6599",
-                        "/items/dragon_claw": "\u7528\u4e8e\u7f1d\u7eab\u4e2d\u7b26\u77f3\u8170\u5e26\u7684\u6750\u6599",
-                        "/items/elder_eye": "\u7528\u4e8e\u5236\u4f5c\u9ad8\u7ea7\u7b26\u77f3\u6838\u5fc3\u7684\u6750\u6599"
+                        "/items/dragon_claw": "\u7528\u4e8e\u7f1d\u7eab\u9f99\u4e4b\u8170\u5e26\u7684\u6750\u6599",
+                        "/items/elder_eye": "\u7528\u4e8e\u5236\u4f5c\u9ad8\u7ea7\u7b26\u77f3\u6838\u5fc3\u7684\u6750\u6599",
+                        "/items/constellation_chest": "\u653b\u514b\u3010\u661f\u5ea7\u795e\u6bbf\u3011\u540e\u7684\u5956\u52b1\uff0c\u53ef\u4ee5\u7528\u3010\u661f\u5ea7\u5b9d\u7bb1\u94a5\u5319\u3011\u6253\u5f00",
+                        "/items/constellation_chest_key": "\u5f00\u542f\u4e00\u4e2a\u661f\u5ea7\u5b9d\u7bb1",
+                        "/items/constellation_entry_key": "\u5141\u8bb8\u8fdb\u5165\u5730\u4e0b\u57ce\u3010\u661f\u5ea7\u795e\u6bbf\u30111\u6b21",
+                        "/items/constellation_essence": "\u7528\u4e8e\u5f3a\u5316\u661f\u5ea7\u795e\u6bbf\u7279\u6b8a\u88c5\u5907\u7684\u6750\u6599",
+                        "/items/constellation_refinement_chest": "\u653b\u514b\u3010\u661f\u5ea7\u795e\u6bbf\u3011(T1+)\u540e\u7684\u5956\u52b1\uff0c\u53ef\u4ee5\u7528\u3010\u661f\u5ea7\u5b9d\u7bb1\u94a5\u5319\u3011\u6253\u5f00",
+                        "/items/constellation_refinement_shard": "\u7528\u4e8e\u5347\u7ea7\u3010\u661f\u5ea7\u795e\u6bbf\u301195\u7ea7\u88c5\u5907\u548c\u730e\u6237\u8170\u5e26\u7684\u6750\u6599",
+                        "/items/constellation_token": "\u6765\u81ea\u3010\u661f\u5ea7\u795e\u6bbf\u3011\u7684\u5730\u4e0b\u57ce\u4ee3\u5e01\u3002\u53ef\u4ee5\u5728\u5730\u4e0b\u57ce\u5546\u5e97\u91cc\u6d88\u8d39",
+                        "/items/dracos_eye": "\u7528\u4e8e\u5236\u4f5c\u4e13\u5bb6\u7b26\u77f3\u6838\u5fc3\u7684\u6750\u6599",
+                        "/items/dragon_belt": "",
+                        "/items/dragon_key_fragment": "\u53ef\u7528\u4e8e\u5236\u4f5c\u5730\u4e0b\u57ce\u94a5\u5319",
+                        "/items/gemini_gloves": "",
+                        "/items/gemini_gloves_refined": "",
+                        "/items/gemini_sigil": "\u7528\u4e8e\u7f1d\u7eab\u53cc\u5b50\u624b\u5957\u7684\u6750\u6599",
+                        "/items/orions_belt": "",
+                        "/items/orions_belt_refined": "",
+                        "/items/orions_light": "\u7528\u4e8e\u5236\u4f5c\u730e\u6237\u4e4b\u76fe\u7684\u6750\u6599",
+                        "/items/orions_shield": "",
+                        "/items/orions_shield_refined": "",
+                        "/items/orions_star": "\u7528\u4e8e\u7f1d\u7eab\u730e\u6237\u8170\u5e26\u7684\u6750\u6599",
+                        "/items/talisman_belt": "",
+                        "/items/taurus_horn": "\u7528\u4e8e\u953b\u9020\u91d1\u725b\u65a9\u5203\u7684\u6750\u6599",
+                        "/items/taurus_slasher": "",
+                        "/items/taurus_slasher_refined": ""
                     },
                     itemCategoryNames: {
                         "/item_categories/currency": "\u8d27\u5e01",
@@ -10408,7 +10526,13 @@
                         "/monsters/frostfire_dragon": "\u51b0\u706b\u9f99",
                         "/monsters/trial_dragonfly": "\u8bd5\u70bc\u873b\u8713",
                         "/monsters/sky_dragon": "\u5929\u7a7a\u9f99",
-                        "/monsters/thorn_dragon": "\u8346\u68d8\u9f99"
+                        "/monsters/draco": "\u5929\u9f99\u5ea7",
+                        "/monsters/gemini": "\u53cc\u5b50\u5ea7",
+                        "/monsters/leo": "\u72ee\u5b50\u5ea7",
+                        "/monsters/orion": "\u730e\u6237\u5ea7",
+                        "/monsters/pegasus": "\u98de\u9a6c\u5ea7",
+                        "/monsters/taurus": "\u91d1\u725b\u5ea7",
+                        "/monsters/evergreen_dragon": "\u5e38\u9752\u9f99"
                     },
                     combatTriggerDependencyNames: {
                         "/combat_trigger_dependencies/all_allies": "\u6240\u6709\u961f\u53cb\u7684",
@@ -10471,7 +10595,9 @@
                         "/combat_trigger_conditions/vampirism": "\u5438\u8840",
                         "/combat_trigger_conditions/weaken": "\u865a\u5f31\u72b6\u6001",
                         "/combat_trigger_conditions/wisdom_coffee": "\u7ecf\u9a8c\u5496\u5561",
-                        "/combat_trigger_conditions/dragon_scale_coffee": "\u9f99\u9cde\u5496\u5561"
+                        "/combat_trigger_conditions/dragon_scale_coffee": "\u9f99\u9cde\u5496\u5561",
+                        "/combat_trigger_conditions/charging_status": "\u84c4\u529b\u72b6\u6001",
+                        "/combat_trigger_conditions/boss_status": "\u9996\u9886\u72b6\u6001"
                     },
                     combatTriggerComparatorNames: {
                         "/combat_trigger_comparators/less_than_equal": "<=",
@@ -11248,9 +11374,23 @@
                         "/actions/tailoring/dragon_leather": "\u9f99\u76ae\u9769",
                         "/actions/brewing/dragon_scale_coffee": "\u9f99\u9cde\u5496\u5561",
                         "/actions/combat/frostfire_dragon": "\u51b0\u706b\u9f99",
-                        "/actions/combat/thorn_dragon": "\u8346\u68d8\u9f99",
                         "/actions/combat/sky_dragon": "\u5929\u7a7a\u9f99",
-                        "/actions/combat/dragon_planet": "\u5de8\u9f99\u661f\u7403"
+                        "/actions/combat/dragon_planet": "\u5de8\u9f99\u661f\u7403",
+                        "/actions/cheesesmithing/taurus_slasher": "\u91d1\u725b\u65a9\u5203",
+                        "/actions/cheesesmithing/taurus_slasher_refined": "\u91d1\u725b\u65a9\u5203 \u2605",
+                        "/actions/combat/constellation_temple": "\u661f\u5ea7\u795e\u6bbf",
+                        "/actions/combat/evergreen_dragon": "\u5e38\u9752\u9f99",
+                        "/actions/crafting/constellation_chest_key": "\u661f\u5ea7\u5b9d\u7bb1\u94a5\u5319",
+                        "/actions/crafting/constellation_entry_key": "\u661f\u5ea7\u94a5\u5319",
+                        "/actions/crafting/expert_talisman_core": "\u4e13\u5bb6\u7b26\u77f3\u6838\u5fc3",
+                        "/actions/crafting/orions_shield": "\u730e\u6237\u4e4b\u76fe",
+                        "/actions/crafting/orions_shield_refined": "\u730e\u6237\u4e4b\u76fe \u2605",
+                        "/actions/tailoring/dragon_belt": "\u9f99\u4e4b\u8170\u5e26",
+                        "/actions/tailoring/gemini_gloves": "\u53cc\u5b50\u624b\u5957",
+                        "/actions/tailoring/gemini_gloves_refined": "\u53cc\u5b50\u624b\u5957 \u2605",
+                        "/actions/tailoring/orions_belt": "\u730e\u6237\u8170\u5e26",
+                        "/actions/tailoring/orions_belt_refined": "\u730e\u6237\u8170\u5e26 \u2605",
+                        "/actions/tailoring/talisman_belt": "\u7b26\u77f3\u8170\u5e26"
                     },
                     actionTypeNames: {
                         "/action_types/milking": "\u6324\u5976",
