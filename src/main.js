@@ -3730,9 +3730,9 @@ function initSimulationControls() {
     });
 }
 
-// "Combat scrolls" tick per player in Select Players: the player has the damage, critical rate and
-// speed seals up (cast speed for a magic weapon, attack speed otherwise). Sent as `personalBuffs` on
-// the player; this tick is the page's only way to set seals.
+// "Combat scrolls" tick per player in Select Players: the player has the damage, critical rate,
+// speed (cast speed for a magic weapon, attack speed otherwise), wisdom and combat drop seals up.
+// Sent as `personalBuffs` on the player; this tick is the page's only way to set seals.
 const COMBAT_SCROLLS_KEY = "combatScrollsPlayers";
 
 function loadCombatScrollPlayers() {
@@ -3753,6 +3753,8 @@ function combatScrollsFor(playerNumber, simPlayer) {
         "/items/seal_of_damage",
         isMage ? "/items/seal_of_cast_speed" : "/items/seal_of_attack_speed",
         "/items/seal_of_critical_rate",
+        "/items/seal_of_wisdom",
+        "/items/seal_of_combat_drop",
     ];
 }
 
@@ -3771,7 +3773,7 @@ function initCombatScrollToggles() {
         input.type = "checkbox";
         input.id = "combatScrollsPlayer" + j;
         input.checked = saved.has(j);
-        input.title = "Damage, critical rate and attack speed seals (cast speed for a magic weapon)";
+        input.title = "Damage, critical rate, attack speed (cast speed for a magic weapon), wisdom and combat drop seals";
         row.appendChild(input);
 
         input.addEventListener("change", () => {
