@@ -15,6 +15,40 @@
             border-radius: 4px;
         }
 
+        /* Special talisman modifiers (only the highest grade counts) stand out in the dropdowns. */
+        .talisman-special,
+        select.form-select.talisman-special {
+            color: #b45309;
+            font-weight: 600;
+        }
+        body.dark-mode .talisman-special,
+        body.dark-mode select.form-select.talisman-special {
+            color: #fbbf24;
+        }
+        /* The talisman pickers (talismanPicker.js): toggle and menu items. */
+        .form-select.ability-picker-toggle.talisman-special,
+        .ability-picker-menu .dropdown-item.talisman-special {
+            color: #b45309;
+            font-weight: 600;
+        }
+        .ability-picker-menu .dropdown-item.talisman-special.active {
+            color: #fff;
+        }
+        body.dark-mode .form-select.ability-picker-toggle.talisman-special,
+        body.dark-mode .ability-picker-menu .dropdown-item.talisman-special {
+            color: #fbbf24;
+        }
+        .talisman-picker .dropdown-menu.ability-picker-menu {
+            min-width: 12rem;
+        }
+        /* A select showing a special modifier keeps its other options in the normal color. */
+        select.form-select.talisman-special option:not(.talisman-special) {
+            color: #212529;
+            font-weight: normal;
+        }
+        body.dark-mode select.form-select.talisman-special option:not(.talisman-special) {
+            color: #f0f0f0;
+        }
         body.dark-mode .rare-drop-row {
             color: #ffd166;
             background-color: rgba(255, 193, 7, 0.14);

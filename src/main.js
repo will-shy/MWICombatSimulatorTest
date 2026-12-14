@@ -30,6 +30,7 @@ import { computeRecoverStats, REGEN_TICK_SECONDS } from "./recoverStats.js";
 import { saveShare, loadShare, shareUrl, shareKeyFromUrl, showToast } from "./shareLink.js";
 import { initQuickSelect } from "./quickSelect.js";
 import { initAbilityPickers } from "./abilityPicker.js";
+import { attachTalismanPicker } from "./talismanPicker.js";
 import { playerAbilities } from "./combatsimulator/playerAbilities.js";
 
 import patchNote from "../patchNote.json";
@@ -1557,9 +1558,12 @@ const TALISMAN_MODIFIER_NAME_OVERRIDES = {
     "/talisman_modifiers/threat": "talismansPanel.increasedThreat",
     "/talisman_modifiers/threat_reduction": "talismansPanel.reducedThreat"
 };
+// Special modifiers first (they are also coloured), then the rest; each part in the game's order.
 const talismanCombatModifiers = Object.values(talismanModifierDetailMap)
     .filter((modifier) => modifier.talismanTypeHrid == TALISMAN_TYPE_HRID)
-    .sort((a, b) => a.sortIndex - b.sortIndex);
+    .sort((a, b) =>
+        Number(Talisman.isSpecialModifier(b)) - Number(Talisman.isSpecialModifier(a)) || a.sortIndex - b.sortIndex
+    );
 
 function initTalismanSection() {
     let container = document.getElementById("talismanSlotsContainer");
@@ -1593,6 +1597,9 @@ function initTalismanSection() {
             talismanCombatModifiers.forEach((modifier) => {
                 let option = new Option(getTalismanModifierName(modifier), modifier.hrid);
                 option.setAttribute("data-talisman-modifier", modifier.hrid);
+                if (Talisman.isSpecialModifier(modifier)) {
+                    option.classList.add("talisman-special");
+                }
                 modifierSelect.add(option);
             });
             modifierColumn.appendChild(modifierSelect);
@@ -1642,9 +1649,9 @@ function initTalismanSection() {
 
     for (let slot = 0; slot < TALISMAN_SLOT_COUNT; slot++) {
         for (let line = 0; line < TALISMAN_MODIFIER_COUNT; line++) {
-            document
-                .getElementById("selectTalismanModifier_" + slot + "_" + line)
-                .addEventListener("change", talismanInputHandler);
+            let modifierSelect = document.getElementById("selectTalismanModifier_" + slot + "_" + line);
+            modifierSelect.addEventListener("change", talismanInputHandler);
+            attachTalismanPicker(modifierSelect);
             document
                 .getElementById("selectTalismanGrade_" + slot + "_" + line)
                 .addEventListener("change", talismanInputHandler);
@@ -1767,6 +1774,10 @@ function updateTalismanUI() {
             let infoElement = document.getElementById("talismanModifierInfo_" + slot + "_" + line);
 
             modifierSelect.disabled = !unlocked;
+            modifierSelect.classList.toggle(
+                "talisman-special",
+                !!modifierSelect.value && Talisman.isSpecialModifier({ hrid: modifierSelect.value })
+            );
             noteElement.textContent = "";
             if (modifierSelect.value) {
                 selectedModifierHrids.push(modifierSelect.value);
