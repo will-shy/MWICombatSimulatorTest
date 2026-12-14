@@ -10,3 +10,4 @@ establishes or changes a rule.
 | --- | --- |
 | Optimization (`optimization.html`, `src/optimization.js`) | `docs/optimization.md` |
 | Loadout plugin (`plugin/import.user.js`) | `docs/plugin.md` |
+| Belt and talismans (`talisman.js`, kernel `apply_talismans`) | `docs/talismans.md` |

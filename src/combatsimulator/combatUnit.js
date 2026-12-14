@@ -153,6 +153,15 @@ class CombatUnit {
             rangedExperience: 0,
             magicExperience: 0,
             retaliation: 0,
+            finisher: 0,
+            smite: 0,
+            shatter: 0,
+            overkill: 0,
+            echo: 0,
+            fortify: 0,
+            consistency: 0,
+            talismanSlots: 0,
+            talismanPower: 0,
             maxHitpointsRatio: 0,
             maxManapointsRatio: 0,
         },
@@ -262,7 +271,11 @@ class CombatUnit {
             this.combatDetails.rangedEvasionRating += baseRangedEvasion * boost.ratioBoost;
         }
 
-        this.combatDetails.combatStats.damageTaken = this.getBuffBoost("/buff_types/damage_taken").flatBoost;
+        // Base damage taken (a Damage Taken talisman) plus buffs, as the kernel does.
+        let baseDamageTaken = this.combatDetails.combatStats.damageTaken;
+        let damageTakenBoost = this.getBuffBoost("/buff_types/damage_taken");
+        this.combatDetails.combatStats.damageTaken =
+            baseDamageTaken + damageTakenBoost.flatBoost + baseDamageTaken * damageTakenBoost.ratioBoost;
         // if (this.combatDetails.combatStats.damageTaken > 0) {
         //     console.log("Damage taken: " + this.combatDetails.combatStats.damageTaken);
         // }

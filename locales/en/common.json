@@ -1,4 +1,8 @@
 {
+  "talisman": {
+    "effectiveModifierCount": "Effective modifiers: {{count}}",
+    "specialModifierOnlyHighest": "Only the highest grade of the same special modifier takes effect"
+  },
   "title": "MWI Combat Simulator",
   "priceSettings": {
     "title": "Price Settings",

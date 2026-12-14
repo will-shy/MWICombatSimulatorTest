@@ -1,6 +1,22 @@
     const Wa = {
         en: {
             translation: {
+                    talismanSlot: {
+                        talisman: "Talisman",
+                    },
+                    talismansPanel: {
+                        increasedThreat: "Increased Threat",
+                        reducedThreat: "Reduced Threat",
+                    },
+                    talismanModifierNames: {
+                        "/talisman_modifiers/melee_accuracy": "Melee Accuracy",
+                        "/talisman_modifiers/melee_damage": "Melee Damage",
+                        "/talisman_modifiers/melee_evasion": "Melee Evasion",
+                        "/talisman_modifiers/elemental_amplify": "Elemental Amplify",
+                        "/talisman_modifiers/elemental_penetration": "Elemental Penetration",
+                        "/talisman_modifiers/elemental_resistance": "Elemental Resistance",
+                        "/talisman_modifiers/thorns": "Thorns",
+                    },
                 ...{
                     global: {
                         gameName: "Milky Way Idle"
@@ -17,6 +33,7 @@
                         partySuffix: " (Party)"
                     },
                     characterItemsUtil: {
+                        belt: "Belt",
                         mainHand: "Main Hand",
                         offHand: "Off Hand",
                         back: "Back",
@@ -43,6 +60,15 @@
                         enhancingTool: "Enhancing Tool"
                     },
                     combatStats: {
+                        finisher: "Finisher",
+                        smite: "Smite",
+                        shatter: "Shatter",
+                        overkill: "Overkill",
+                        echo: "Echo",
+                        fortify: "Fortify",
+                        consistency: "Consistency",
+                        talismanPower: "Talisman Power",
+                        talismanSlots: "Talisman Slots",
                         primaryTraining: "Primary Training",
                         focusTraining: "Focus Training",
                         combatStyleHrids: "Combat Style",
@@ -1527,6 +1553,7 @@
                         externalLinkWarning: "Are you sure you want to open an external link?"
                     },
                     characterManagement: {
+                        talismans: "Talismans",
                         inventory: "Inventory",
                         equipment: "Equipment",
                         abilities: "Abilities",
@@ -1669,6 +1696,12 @@
                         overDuration: "over {{duration}}"
                     },
                     equipmentStatsText: {
+                        smite: "Smite: Deals more damage proportional to enemy max HP, up to {{value}} against enemies with {{maxHitpoints}} or more max HP.",
+                        shatter: "Shatter: Critical hits gain {{value}} armor and resistance penetration.",
+                        overkill: "Overkill: On a killing blow, stores {{value}} of the excess damage and adds it as true damage to the first target of your next successful direct attack.",
+                        echo: "Echo: On ability cast, {{value}} chance to repeat the ability's damage or healing at half strength.",
+                        fortify: "Fortify: When attacked by enemy, gain {{value}} armor and resistances for 5s, stacking up to 3 times.",
+                        consistency: "Consistency: Auto attacks roll at least {{value}} of their maximum damage.",
                         weaken: "Weaken: When attacked by enemy, reduce enemy's damage by {{value}} for 15s, stacking up to 5 times.",
                         fury: "Fury: On hit, increases accuracy and damage by {{value}} for 15s, stacking up to 5 times. Lose half stacks on miss.",
                         parry: "Parry: {{value}} chance to parry enemy's attack, avoiding damage and retaliating with an instant auto attack. Can also parry attacks targeting party members",
@@ -6081,6 +6114,22 @@
         },
         zh: {
             translation: {
+                    talismanSlot: {
+                        talisman: "\u7b26\u77f3",
+                    },
+                    talismansPanel: {
+                        increasedThreat: "\u589e\u52a0\u5a01\u80c1",
+                        reducedThreat: "\u964d\u4f4e\u5a01\u80c1",
+                    },
+                    talismanModifierNames: {
+                        "/talisman_modifiers/melee_accuracy": "\u8fd1\u6218\u7cbe\u51c6\u5ea6",
+                        "/talisman_modifiers/melee_damage": "\u8fd1\u6218\u4f24\u5bb3",
+                        "/talisman_modifiers/melee_evasion": "\u8fd1\u6218\u95ea\u907f",
+                        "/talisman_modifiers/elemental_amplify": "\u5143\u7d20\u589e\u5e45",
+                        "/talisman_modifiers/elemental_penetration": "\u5143\u7d20\u7a7f\u900f",
+                        "/talisman_modifiers/elemental_resistance": "\u5143\u7d20\u6297\u6027",
+                        "/talisman_modifiers/thorns": "\u8346\u68d8",
+                    },
                 ...{
                     global: {
                         gameName: "\u94f6\u6cb3\u5976\u725b\u653e\u7f6e"
@@ -6097,6 +6146,7 @@
                         partySuffix: " (\u961f\u4f0d)"
                     },
                     characterItemsUtil: {
+                        belt: "\u8170\u5e26",
                         mainHand: "\u4e3b\u624b",
                         offHand: "\u526f\u624b",
                         back: "\u80cc\u90e8",
@@ -6123,6 +6173,15 @@
                         enhancingTool: "\u5f3a\u5316\u5de5\u5177"
                     },
                     combatStats: {
+                        finisher: "\u7ec8\u7ed3",
+                        smite: "\u5236\u88c1",
+                        shatter: "\u7834\u7532",
+                        overkill: "\u8fc7\u91cf\u4f24\u5bb3",
+                        echo: "\u56de\u54cd",
+                        fortify: "\u575a\u5b88",
+                        consistency: "\u7a33\u5b9a",
+                        talismanPower: "\u7b26\u77f3\u5a01\u529b",
+                        talismanSlots: "\u7b26\u77f3\u69fd\u4f4d",
                         primaryTraining: "\u4e3b\u4fee\u8bad\u7ec3",
                         focusTraining: "\u9009\u4fee\u8bad\u7ec3",
                         combatStyleHrids: "\u6218\u6597\u98ce\u683c",
@@ -7607,6 +7666,7 @@
                         externalLinkWarning: "\u4f60\u786e\u5b9a\u8981\u6253\u5f00\u5916\u90e8\u94fe\u63a5\u5417\uff1f"
                     },
                     characterManagement: {
+                        talismans: "\u7b26\u77f3",
                         inventory: "\u5e93\u5b58",
                         equipment: "\u88c5\u5907",
                         abilities: "\u6280\u80fd",
@@ -7749,6 +7809,12 @@
                         overDuration: "\u6301\u7eed {{duration}}"
                     },
                     equipmentStatsText: {
+                        smite: "\u5236\u88c1: \u5bf9\u654c\u4eba\u9020\u6210\u7684\u4f24\u5bb3\u6309\u5176\u6700\u5927HP\u6210\u6bd4\u4f8b\u63d0\u9ad8\uff0c\u5bf9\u6700\u5927HP\u4e0d\u4f4e\u4e8e{{maxHitpoints}}\u7684\u654c\u4eba\u6700\u591a\u63d0\u9ad8{{value}}\u3002",
+                        shatter: "\u7834\u7532: \u66b4\u51fb\u65f6\u83b7\u5f97{{value}}\u62a4\u7532\u548c\u6297\u6027\u7a7f\u900f\u3002",
+                        overkill: "\u8fc7\u91cf\u4f24\u5bb3: \u51fb\u6740\u65f6\u50a8\u5b58{{value}}\u7684\u6ea2\u51fa\u4f24\u5bb3\uff0c\u4f5c\u4e3a\u771f\u5b9e\u4f24\u5bb3\u9644\u52a0\u5230\u4f60\u4e0b\u4e00\u6b21\u547d\u4e2d\u7684\u76f4\u63a5\u653b\u51fb\u7684\u9996\u4e2a\u76ee\u6807\u3002",
+                        echo: "\u56de\u54cd: \u65bd\u653e\u6280\u80fd\u65f6\uff0c{{value}}\u51e0\u7387\u4ee5\u4e00\u534a\u7684\u5f3a\u5ea6\u91cd\u590d\u8be5\u6280\u80fd\u7684\u4f24\u5bb3\u6216\u6cbb\u7597\u3002",
+                        fortify: "\u575a\u5b88: \u88ab\u654c\u4eba\u653b\u51fb\u65f6\uff0c\u83b7\u5f97{{value}}\u62a4\u7532\u548c\u6297\u6027\uff0c\u6301\u7eed5\u79d2\uff0c\u6700\u591a\u53e0\u52a03\u6b21\u3002",
+                        consistency: "\u7a33\u5b9a: \u81ea\u52a8\u653b\u51fb\u4f24\u5bb3\u81f3\u5c11\u4e3a\u6700\u5927\u4f24\u5bb3\u7684{{value}}\u3002",
                         weaken: "\u524a\u5f31: \u88ab\u654c\u4eba\u653b\u51fb\u65f6\uff0c\u964d\u4f4e\u654c\u4eba{{value}}\u4f24\u5bb3\uff0c\u6301\u7eed15\u79d2\uff0c\u6700\u591a\u53e0\u52a05\u6b21\u3002",
                         fury: "\u72c2\u6012: \u547d\u4e2d\u654c\u4eba\u65f6\uff0c\u589e\u52a0{{value}}\u7cbe\u51c6\u5ea6\u548c\u4f24\u5bb3\uff0c\u6301\u7eed15\u79d2\uff0c\u6700\u591a\u53e0\u52a05\u6b21\u3002\u672a\u547d\u4e2d\u65f6\u5931\u53bb\u4e00\u534a\u53e0\u52a0\u5c42\u3002",
                         parry: "\u683c\u6321: {{value}}\u51e0\u7387\u683c\u6321\u654c\u4eba\u7684\u653b\u51fb\uff0c\u907f\u514d\u4f24\u5bb3\u5e76\u7acb\u5373\u81ea\u52a8\u653b\u51fb\u4e00\u6b21\u3002\u53ef\u683c\u6321\u9488\u5bf9\u961f\u53cb\u7684\u653b\u51fb\u3002",

@@ -8,7 +8,7 @@ import shrineDetailMap from "./data/shrineDetailMap.json";
 
 const EQUIPMENT_SLOTS = [
     "head", "body", "legs", "feet", "hands", "off_hand", "pouch",
-    "neck", "earrings", "ring", "back", "main_hand", "two_hand", "charm",
+    "neck", "earrings", "ring", "back", "main_hand", "two_hand", "belt", "charm",
 ];
 
 // The exporter reports guild shrine levels as { force, tempo, spirit }, keyed by the guild buff
@@ -102,6 +102,7 @@ export function importSetToPlayerDTO(importSet, hrid, abilityOverride = null) {
         achievements: importSet.achievements ?? {},
         labyrinthUpgrades: importSet.labyrinthUpgrades ?? {},
         shrines: importSet.shrines ?? shrineLevelsFromGuildShrine(importSet.guildShrine) ?? {},
+        slottedTalismans: importSet.slottedTalismans ?? [],
     };
 }
 
