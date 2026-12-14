@@ -3888,6 +3888,10 @@ function createDamageTable(resultDiv, damageDone, secondsSimulated) {
                 abilityText = "Retaliation";
                 abilityFullHrid = "combatStats.retaliation";
                 break;
+            case "overkill":
+                abilityText = "Overkill";
+                abilityFullHrid = "combatStats.overkill";
+                break;
             case 'blaze':
                 abilityText = "Blaze";
                 abilityFullHrid = "combatStats.blaze";
@@ -4653,6 +4657,9 @@ function renderSelectedWipeEvent(index, simResult) {
             } else if (log.ability === "retaliation") {
                 abilitySpan.setAttribute('data-i18n', `combatStats.retaliation`);
                 abilitySpan.textContent = 'Retaliation';
+            } else if (log.ability === "overkill") {
+                abilitySpan.setAttribute('data-i18n', `combatStats.overkill`);
+                abilitySpan.textContent = 'Overkill';
             } else if (log.ability === "damageOverTime") {
                 abilitySpan.setAttribute('data-i18n', `common:simulationResults.damageOverTime`);
                 abilitySpan.textContent = 'Damage Over Time';

@@ -27,10 +27,29 @@ with the real belt names from the game data.
 - `damageTaken` keeps its base value (a Damage Taken talisman) and adds buffs on top
   (`base + flat + base * ratio`), as upstream's `totalDamageTaken`.
 
-## Special modifiers
+## Special modifiers (kernel `sim.rs`, ported from upstream's combat code)
 
-Smite, Shatter, Overkill, Echo, Fortify and Consistency exist only on talismans. They are summed as stats
-and shown in Combat Stats; their combat effects are a separate kernel port.
+They exist only on talismans; only the highest grade counts (see above). Values below are the stat value.
+
+- **Consistency:** auto attacks only: min damage = max(min, consistency x max), before the crit roll.
+- **Smite:** damage x (1 + smite x min(1, target max HP / 10,000)). Also on the unit's thorns and
+  retaliation, scaled by the attacker's max HP.
+- **Shatter:** a critical hit adds shatter to armor / resistance penetration. Also on the unit's thorns
+  and retaliation when those crit (their crit roll now comes before the penetration maths; RNG order is
+  unchanged).
+- **Overkill:** when a hit leaves excess damage (mitigated > HP left), excess x overkill goes into the
+  unit's pool. The next successful hit that may spend it (auto attacks, parry counters, the first target of
+  a cast, never an Echo repeat) deals the pool first as true damage (ceil, capped by HP) and empties it.
+  It counts toward life steal and DoT, is recorded as its own `overkill` damage line, and the pool resets
+  with the unit.
+- **Echo:** after a cast (rolled after blaze and bloom; no roll without echo), chance to repeat the cast
+  ability's damage and heal effects at half strength (flat, ratio, armor and overall-resistance parts).
+  The repeat has its own hit and crit rolls and no parry, DoT, CC, buffs, pierce, curse, fury, weaken,
+  fortify or overkill spending. It costs no mana, is not an extra cast and does not touch cooldowns.
+- **Fortify:** every enemy attack on the unit, hit or miss (auto attacks and ability hits; not parry
+  counters or Echo repeats), adds a stack, up to 3 (game patch: was 4 and on taking damage). Each stack is
+  +fortify armor and fire / nature / water resistance (ratio buffs); all stacks last 5 s from the latest
+  attack.
 
 ## UI
 
@@ -40,4 +59,5 @@ and shown in Combat Stats; their combat effects are a separate kernel port.
   the same talisman is greyed out; a losing special modifier shows "only the highest counts". The value
   shown is the base grade value (without talisman power).
 - Combat Stats rows: Finisher, the six specials, Talisman Power, Talisman Slots.
+- Damage breakdowns and logs label the `overkill` line (`combatStats.overkill`).
 - `slottedTalismans` travels in equipment sets, solo/group export and import, and share links.
