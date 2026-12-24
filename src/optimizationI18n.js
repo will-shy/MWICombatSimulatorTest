@@ -169,7 +169,7 @@ const STRINGS = {
 
         pickAll: "单个地区：请为三名玩家各选一套配装，并选择一个在地区设置里开启的地区。",
         secZones: "地区设置",
-        zonesDefault: "全部 T4+T5",
+        zonesDefault: "全部默认难度",
         zonesClear: "全部关闭",
         zonesHint: "两种模拟都用这里的难度。“模拟全部地区”扫描所有开启的地区；关闭的地区（灰色）跳过，也不出现在单个地区的列表里，难度设置会保留。",
         runAllBtn: "模拟全部地区",
@@ -383,7 +383,7 @@ const STRINGS = {
 
         pickAll: "Single zone: pick a loadout for all three players and a zone that is on in the zone settings.",
         secZones: "Zone settings",
-        zonesDefault: "All T4+T5",
+        zonesDefault: "All default tiers",
         zonesClear: "All off",
         zonesHint: "Both runs use the tiers set here. \"Sim all zones\" sweeps every zone that is on; zones switched off (greyed) are skipped, left out of the single-zone list, and keep their tiers.",
         runAllBtn: "Sim all zones",

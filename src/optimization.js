@@ -37,6 +37,12 @@ const SHOWN = 3;
 // starts with (DEFAULT_TIERS); T2 and T3 are opt-in.
 const TIERS = [2, 3, 4, 5];
 const DEFAULT_TIERS = [4, 5];
+// Dragon Planet is far harder than the other planets, so it is farmed at the low tiers.
+const ZONE_TIER_OVERRIDES = {
+    "/actions/combat/dragon_planet": { tiers: [0, 1, 2, 3, 4, 5], defaults: [0, 1, 2] },
+};
+const tierChoices = (zoneHrid) => ZONE_TIER_OVERRIDES[zoneHrid]?.tiers ?? TIERS;
+const defaultTiers = (zoneHrid) => ZONE_TIER_OVERRIDES[zoneHrid]?.defaults ?? DEFAULT_TIERS;
 // Must match MAX_POOL_SIZE in optimizationWorker.js: what the page promises is what the pool runs.
 const MAX_POOL_SIZE = 16;
 
@@ -51,7 +57,7 @@ let conditions = [];   // what the current run is simulating, by id
 let expandedZones = new Set(); // all-zones run: zones whose 2nd and 3rd best rows are open
 let runMode = "single"; // "single" (the Target zone) | "all" (every zone in the zone settings panel)
 // Zone settings panel for "Sim all zones": zone hrid -> the tiers to sweep there. A zone with no
-// tier ticked is skipped. Zones never touched start on DEFAULT_TIERS.
+// tier ticked is skipped. Zones never touched start on defaultTiers(zone).
 let zoneTiers = {};
 let zoneDisabled = {}; // zone hrid -> true when switched off in the panel
 let runHours = { fast: 0, full: 0 };
@@ -234,7 +240,7 @@ let pendingZone = "";
 
 // ------------------------------------------------------------------ zone settings
 
-const tiersForZone = (zoneHrid) => (zoneTiers[zoneHrid] ?? DEFAULT_TIERS).filter((tier) => TIERS.includes(tier));
+const tiersForZone = (zoneHrid) => (zoneTiers[zoneHrid] ?? defaultTiers(zoneHrid)).filter((tier) => tierChoices(zoneHrid).includes(tier));
 // A zone is in the sweep when it is switched on and has at least one tier. Switching it off keeps its
 // tiers, so switching it back on restores them.
 const zoneEnabled = (zoneHrid) => !zoneDisabled[zoneHrid] && tiersForZone(zoneHrid).length > 0;
@@ -251,7 +257,7 @@ function renderZonePanel() {
             `${zoneDisabled[zone.hrid] ? "" : " checked"}><span class="zone-name">${esc(zoneName(zone))}</span></label>` +
             `<div class="zone-item">${fragment ? esc(itemLabel(fragment.hrid, fragment.name)) : "&nbsp;"}</div>` +
             `<div class="zone-tiers">` +
-            TIERS.map((tier) => `<label class="tier-chip"><input type="checkbox" data-zone="${hrid}" data-tier="${tier}"` +
+            tierChoices(zone.hrid).map((tier) => `<label class="tier-chip"><input type="checkbox" data-zone="${hrid}" data-tier="${tier}"` +
                 `${tiers.includes(tier) ? " checked" : ""}>T${tier}</label>`).join("") +
             `</div></div>`;
     }).join("");
@@ -264,12 +270,12 @@ function onZonePanelChange(event) {
     if (input.dataset.field === "zoneOn") {
         if (input.checked) delete zoneDisabled[zoneHrid]; else zoneDisabled[zoneHrid] = true;
         // Switching on a zone with no tier left gives it the default ones, so "on" always means swept.
-        if (input.checked && tiersForZone(zoneHrid).length === 0) zoneTiers[zoneHrid] = DEFAULT_TIERS.slice();
+        if (input.checked && tiersForZone(zoneHrid).length === 0) zoneTiers[zoneHrid] = defaultTiers(zoneHrid).slice();
     } else {
         const tier = Number(input.dataset.tier);
         const tiers = new Set(tiersForZone(zoneHrid));
         if (input.checked) tiers.add(tier); else tiers.delete(tier);
-        zoneTiers[zoneHrid] = TIERS.filter((t) => tiers.has(t));
+        zoneTiers[zoneHrid] = tierChoices(zoneHrid).filter((t) => tiers.has(t));
         // Ticking a tier of a zone that is off switches the zone on.
         if (input.checked) delete zoneDisabled[zoneHrid];
     }
@@ -279,12 +285,12 @@ function onZonePanelChange(event) {
     saveSetup();
 }
 
-// Bulk buttons: every zone on at T4+T5, or every zone off (their tiers are kept).
+// Bulk buttons: every zone on at its default tiers, or every zone off (their tiers are kept).
 function setAllZones(on) {
     for (const zone of combatZones({ multiSpawnOnly: true })) {
         if (on) {
             delete zoneDisabled[zone.hrid];
-            zoneTiers[zone.hrid] = DEFAULT_TIERS.slice();
+            zoneTiers[zone.hrid] = defaultTiers(zone.hrid).slice();
         } else {
             zoneDisabled[zone.hrid] = true;
         }

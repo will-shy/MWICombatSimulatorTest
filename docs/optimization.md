@@ -30,7 +30,8 @@ every selected tier and ranks them by the selected goal.
 - **Zones and tiers live only in the zone settings panel** (below). The settings section (goal, sim
   lengths, buffs) has no zone or tier picker and no item picker: every zone is scored on its own key
   fragment (`zoneItemHrid`; every planet drops exactly one). T2–T5 are selectable per zone, default
-  **T4 and T5**.
+  **T4 and T5**. Dragon Planet is the exception (`ZONE_TIER_OVERRIDES`): T0–T5, default **T0, T1 and T2**,
+  since it is far harder. It is scored on Dragon Key Fragment, which only the Elder Dragon drops.
 - **Sim single zone** (`run("single")`): the zone select in the Run section lists only the zones
   enabled in the panel (`refreshZoneSelect`, rebuilt on every panel change; it keeps its pick while
   that zone stays enabled) and sweeps that zone at its panel tiers.
@@ -54,11 +55,11 @@ every selected tier and ranks them by the selected goal.
   zone's row appears only once its full confirm is done (`zonesDone`); nothing from a fast sim is
   shown in this mode. A stop keeps the zones already done. The **zone settings** panel
   (`renderZonePanel`) shows one card per planet: an on/off box with the zone name, its key fragment,
-  and T2–T5 chips. `zoneTiers` maps a zone to its tiers (never touched = `DEFAULT_TIERS`, T4+T5) and
+  and its tier chips. `zoneTiers` maps a zone to its tiers (never touched = `defaultTiers(zone)`) and
   `zoneDisabled` marks zones switched off; both are saved in the setup. A zone is swept when it is on
   and has a tier (`zoneEnabled`); otherwise its card is greyed out (`.off`) but stays clickable.
   Switching a zone off keeps its tiers; ticking a tier switches it back on; switching on a zone with
-  no tier gives it T4+T5. Bulk buttons: all zones on at T4+T5, or all off. Every condition carries
+  no tier gives it its default tiers. Bulk buttons: all zones on at their default tiers, or all off. Every condition carries
   its zone and the item it is scored on (`condition.itemHrid`, from `sweepZones`). Condition ids are `zone|i-j-k@Ttier`.
 - **A candidate kit is a full five-slot setup** seeded from the baseline (`newCandidate`). Slot 0
   takes special abilities only; slots 1–4 take non-special ones. Picking an ability takes the
