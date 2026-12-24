@@ -4,8 +4,11 @@ import Consumable from "./consumable";
 import Equipment from "./equipment";
 import HouseRoom from "./houseRoom";
 import Achievement from "./achievement";
+import Talisman from "./talisman";
 
 class Player extends CombatUnit {
+    slottedTalismans = [];
+
     equipment = {
         "/equipment_types/head": null,
         "/equipment_types/body": null,
@@ -45,6 +48,10 @@ class Player extends CombatUnit {
         for (const [key, value] of Object.entries(dto.equipment)) {
             player.equipment[key] = value ? Equipment.createFromDTO(value) : null;
         }
+
+        player.slottedTalismans = (dto.slottedTalismans ?? []).map((talisman) =>
+            Talisman.createFromDTO(talisman)
+        );
 
         player.food = dto.food.map((food) => (food ? Consumable.createFromDTO(food) : null));
         player.drinks = dto.drinks.map((drink) => (drink ? Consumable.createFromDTO(drink) : null));
@@ -94,6 +101,35 @@ class Player extends CombatUnit {
         } else {
             this.combatDetails.combatStats.focusTraining = "";
         }
+
+        // Belt: talisman slots and power. Talismans in slots past the belt's count don't count.
+        // Mirrors the kernel (setup.rs apply_talismans); this copy feeds the Combat Stats panel.
+        if (this.equipment["/equipment_types/belt"]) {
+            this.combatDetails.combatStats.talismanSlots =
+                this.equipment["/equipment_types/belt"].getCombatStat("talismanSlots");
+            this.combatDetails.combatStats.talismanPower =
+                this.equipment["/equipment_types/belt"].getCombatStat("talismanPower");
+        } else {
+            this.combatDetails.combatStats.talismanSlots = 0;
+            this.combatDetails.combatStats.talismanPower = 0;
+        }
+
+        let activeTalismans = this.slottedTalismans.filter(
+            (talisman) => talisman.slotIndex <= this.combatDetails.combatStats.talismanSlots
+        );
+        let activeModifierPositions = Talisman.getActiveModifierPositions(
+            activeTalismans.map((talisman) => talisman.modifiers)
+        );
+        let talismanCombatStats = {};
+        activeTalismans.forEach((talisman, talismanIndex) => {
+            let stats = talisman.getCombatStats(
+                this.combatDetails.combatStats.talismanPower,
+                (modifier, modifierIndex) => activeModifierPositions.has(talismanIndex + ":" + modifierIndex)
+            );
+            Object.entries(stats).forEach(([key, value]) => {
+                talismanCombatStats[key] = (talismanCombatStats[key] ?? 0) + value;
+            });
+        });
 
         [
             "stabAccuracy",
@@ -165,12 +201,21 @@ class Player extends CombatUnit {
             "meleeExperience",
             "rangedExperience",
             "magicExperience",
-            "retaliation"
+            "retaliation",
+            "finisher",
+            "smite",
+            "shatter",
+            "overkill",
+            "echo",
+            "fortify",
+            "consistency",
+            "damageTaken"
         ].forEach((stat) => {
             this.combatDetails.combatStats[stat] = Object.values(this.equipment)
                 .filter((equipment) => equipment != null)
                 .map((equipment) => equipment.getCombatStat(stat))
-                .reduce((prev, cur) => prev + cur, 0);
+                .reduce((prev, cur) => prev + cur, 0)
+                + (talismanCombatStats[stat] ?? 0);
         });
 
         if (this.equipment["/equipment_types/pouch"]) {

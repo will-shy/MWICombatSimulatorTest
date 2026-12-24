@@ -28,6 +28,7 @@ import labyrinthUpgradeDetailMap from "./combatsimulator/data/labyrinthUpgradeDe
 import labyrinthCrateDetailMap from "./combatsimulator/data/labyrinthCrateDetailMap.json";
 import combatTriggerDependencyDetailMap from "./combatsimulator/data/combatTriggerDependencyDetailMap.json";
 import combatStyleDetailMap from "./combatsimulator/data/combatStyleDetailMap.json";
+import talismanModifierDetailMap from "./combatsimulator/data/talismanModifierDetailMap.json";
 
 const kernelReady = init().then(
     () =>
@@ -46,6 +47,7 @@ const kernelReady = init().then(
                 labyrinthCrateDetailMap,
                 combatTriggerDependencyDetailMap,
                 combatStyleDetailMap,
+                talismanModifierDetailMap,
             }),
         ),
 );

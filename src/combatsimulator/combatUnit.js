@@ -1,3 +1,10 @@
+// Monster abilities whose first use after spawning comes at 10%-40% of the cooldown
+// instead of 30%-70%.
+const EARLY_FIRST_USE = new Set(["/abilities/insanity", "/abilities/invincible", "/abilities/promote", "/abilities/revive"]);
+function isEarlyFirstUse(hrid) {
+    return hrid.endsWith("_aura") || EARLY_FIRST_USE.has(hrid);
+}
+
 class CombatUnit {
     isPlayer;
     isStunned = false;
@@ -8,10 +15,6 @@ class CombatUnit {
     silenceExpireTime = null;
 
     isOutOfMana = false;
-
-    // Labyrinth monsters start every ability at a FIXED half cooldown instead of
-    // the usual random roll. Set by Labyrinth.getMonster(); see resetCooldowns().
-    fixedStartCooldown = false;
 
     // Base levels which don't change after initialization
     staminaLevel = 1;
@@ -150,6 +153,15 @@ class CombatUnit {
             rangedExperience: 0,
             magicExperience: 0,
             retaliation: 0,
+            finisher: 0,
+            smite: 0,
+            shatter: 0,
+            overkill: 0,
+            echo: 0,
+            fortify: 0,
+            consistency: 0,
+            talismanSlots: 0,
+            talismanPower: 0,
             maxHitpointsRatio: 0,
             maxManapointsRatio: 0,
         },
@@ -259,7 +271,11 @@ class CombatUnit {
             this.combatDetails.rangedEvasionRating += baseRangedEvasion * boost.ratioBoost;
         }
 
-        this.combatDetails.combatStats.damageTaken = this.getBuffBoost("/buff_types/damage_taken").flatBoost;
+        // Base damage taken (a Damage Taken talisman) plus buffs, as the kernel does.
+        let baseDamageTaken = this.combatDetails.combatStats.damageTaken;
+        let damageTakenBoost = this.getBuffBoost("/buff_types/damage_taken");
+        this.combatDetails.combatStats.damageTaken =
+            baseDamageTaken + damageTakenBoost.flatBoost + baseDamageTaken * damageTakenBoost.ratioBoost;
         // if (this.combatDetails.combatStats.damageTaken > 0) {
         //     console.log("Damage taken: " + this.combatDetails.combatStats.damageTaken);
         // }
@@ -567,14 +583,11 @@ class CombatUnit {
                     if (haste > 0) {
                         cooldownDuration = cooldownDuration * 100 / (100 + haste);
                     }
-                    // Monsters spawn partway into their cooldown: normally a random
-                    // roll leaving 50%-100% of the cooldown, but labyrinth monsters
-                    // are pinned to exactly 50%.
-                    if (this.fixedStartCooldown) {
-                        ability.lastUsed = currentTime - Math.floor(cooldownDuration * 0.5);
-                    } else {
-                        ability.lastUsed = currentTime - Math.floor(cooldownDuration * 0.5) + Math.floor(Math.random() * cooldownDuration * 0.5);
-                    }
+                    // Monsters spawn partway into their cooldown: the first use comes at a
+                    // random 30%-70% of the cooldown (10%-40% for auras, Insanity,
+                    // Invincible, Promote and Revive), labyrinth and trials included.
+                    const [back, span] = isEarlyFirstUse(ability.hrid) ? [0.9, 0.3] : [0.7, 0.4];
+                    ability.lastUsed = currentTime - Math.floor(cooldownDuration * back) + Math.floor(Math.random() * cooldownDuration * span);
                 }
             });
     }
