@@ -33,7 +33,7 @@ const GROUPS = {
     ],
 };
 
-const KEY_STATS = new Set(["maxHitpoints", "maxManapoints", "overallResistance", "attackInterval"]);
+const KEY_STATS = new Set(["maxHitpoints", "maxManapoints", "overallResistance"]);
 // Every unit has 100 threat; only a change from it is worth a row.
 const BASE_VALUES = { totalThreat: 100 };
 
