@@ -27,5 +27,7 @@ Layout rules for `index.html` / `src/main.js`.
 - **Buttons:** Start Simulation is the only solid blue button outside the dialogs; the rest are
   `btn-outline-secondary`. Start stays under the talismans, near the middle of the page: its dialog opens
   in the middle, so a button at the top means a long mouse trip (tried and reverted).
+- **Progress bar:** opening the start dialog empties it, and so does starting a run. A single run shows the elapsed
+  time on an empty bar until it is done; only runs that report progress (all zones) fill gradually.
 - **Userscripts read this page.** ICTime needs `#noRngDrops`, the `common:dropDetails` heading and the zh
   section titles; the loadout plugin puts its party banner after the row holding `#darkModeToggle`.

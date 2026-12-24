@@ -107,14 +107,25 @@ function stopProgressTimer() {
         clearInterval(progressTimer);
         progressTimer = null;
     }
-    progressbar.classList.remove("progress-bar-striped", "progress-bar-animated");
+    progressbar.classList.remove("progress-bar-striped", "progress-bar-animated", "progress-waiting");
+}
+
+// Empties the bar at once, without Bootstrap's width animation running it down from the last result.
+function clearProgressBar() {
+    progressbar.style.transition = "none";
+    progressbar.style.width = "0%";
+    progressbar.innerHTML = "";
+    void progressbar.offsetWidth;
+    progressbar.style.transition = "";
 }
 
 function startProgress(reportsFraction) {
     stopProgressTimer();
     simStartTime = Date.now();
     progressFraction = reportsFraction ? 0 : null;
-    progressbar.classList.add("progress-bar-striped", "progress-bar-animated");
+    clearProgressBar();
+    // A single run reports nothing until it is done: an empty bar with the elapsed time, not a full one.
+    progressbar.classList.add(...(reportsFraction ? ["progress-bar-striped", "progress-bar-animated"] : ["progress-waiting"]));
     renderProgress();
     progressTimer = setInterval(renderProgress, 200);
 }
@@ -135,9 +146,13 @@ function finishProgress() {
 function resetProgress() {
     stopProgressTimer();
     progressFraction = null;
-    progressbar.style.width = "0%";
-    progressbar.innerHTML = "";
+    clearProgressBar();
 }
+
+// Opening the start dialog clears the last run's full bar; a run still going keeps its own.
+document.getElementById("buttonSimulationSetup").addEventListener("click", () => {
+    if (!progressTimer) clearProgressBar();
+});
 
 // #endregion
 
