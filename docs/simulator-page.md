@@ -8,6 +8,8 @@ Layout rules for `index.html` / `src/main.js`.
   accuracy/damage of a combat style used by neither the weapon nor an equipped damage ability, defensive
   damage without gear for it. Critical rate and damage always show, even at 0. "Show all" (`localStorage` `combatStatsShowAll`) shows every row. **A new
   stat row must also be listed in `GROUPS`**, or it stays outside the groups and is never hidden.
+- **Decimals:** Combat Stats shows at most 2, as the game does. Display only: the kernel gets the inputs, not
+  these numbers, and calculates unrounded.
 - **Overall Resistance** = (armor + average of water, nature and fire resistance) / 2, as the kernel's
   `overall_resistance`.
 - **Results summary** (`src/resultSummary.js`): the shown player's headline numbers. All per hour, while the

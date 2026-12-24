@@ -859,7 +859,7 @@ function updateCombatStatsUI() {
     damageTypeElement.innerHTML = damageType.name;
 
     let attackIntervalElement = document.getElementById("combatStat_attackInterval");
-    attackIntervalElement.innerHTML = (player.combatDetails.combatStats.attackInterval / 1e9).toLocaleString() + "s";
+    attackIntervalElement.innerHTML = (player.combatDetails.combatStats.attackInterval / 1e9).toLocaleString([], { maximumFractionDigits: 2 }) + "s";
 
     let primaryTrainingElement = document.getElementById("combatStat_primaryTraining");
     let primaryTraining = player.combatDetails.combatStats.primaryTraining;
@@ -969,7 +969,7 @@ function updateCombatStatsUI() {
         let element = document.getElementById("combatStat_" + stat);
         let value = (100 * player.combatDetails.combatStats[stat]).toLocaleString([], {
             minimumFractionDigits: 0,
-            maximumFractionDigits: 4,
+            maximumFractionDigits: 2,
         });
         element.innerHTML = value + "%";
     });
