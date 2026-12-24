@@ -68,10 +68,13 @@ every selected tier and ranks them by the selected goal.
   empty rides on the baseline loadout. Old single-swap candidates are migrated by `migrateCandidate`.
 - **Players are built per condition** with `importSetToPlayerDTO(set, hrid, abilities)` and then
   `applyLevelGapDebuff` across the party.
-- **Use scrolls** (`#useScrolls`, off by default, saved with the setup) gives all three players the same
+- **Scroll / 卷轴** (`#useScrolls`, off by default, saved with the setup) gives all three players the same
   seals as the main page's "Combat scrolls" tick, as `personalBuffs` on each DTO. The list lives in
   `src/combatScrolls.js`, shared by both pages; the speed seal follows the weapon of that row's own DTO
   (cast speed for magic). The Triggers handoff passes the DTOs, so Trigger Optimization keeps the scrolls.
+- **Script URLs carry a content hash** (`VersionScriptsPlugin` in `webpack.config.js`: `optimization.js?v=...`,
+  worker chunks by `chunkFilename`). GitHub Pages caches every file for 10 minutes on its own, so without
+  it a fresh page can run the previous script: new labels show their raw key and new controls do nothing.
 - **Page order:** settings, zones, Run, Group, results. The Group panel is a `<details>` (`#groupPanel`),
   open by default; its open state is saved with the setup (`groupOpen`).
 - Results come back per condition; a failed one is a row with an error. The baseline row (all

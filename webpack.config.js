@@ -1,5 +1,27 @@
 const path = require('path');
+const { createHash } = require('crypto');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
+
+// Adds ?v=<content hash> to the local scripts of every page. The host caches each file separately for a
+// while, so without it a freshly deployed page can run the previous deploy's script.
+class VersionScriptsPlugin {
+  apply(compiler) {
+    const { Compilation, sources } = compiler.webpack;
+    compiler.hooks.thisCompilation.tap('VersionScriptsPlugin', (compilation) => {
+      compilation.hooks.processAssets.tap({ name: 'VersionScriptsPlugin', stage: Compilation.PROCESS_ASSETS_STAGE_REPORT }, () => {
+        for (const { name, source } of compilation.getAssets().filter((asset) => asset.name.endsWith('.html'))) {
+          const html = source.source().toString().replace(/(<script src=")([^":?]+\.js)(")/g, (tag, before, file, after) => {
+            const script = compilation.getAsset(file);
+            if (!script) return tag;
+            const version = createHash('md5').update(script.source.buffer()).digest('hex').slice(0, 10);
+            return `${before}${file}?v=${version}${after}`;
+          });
+          compilation.updateAsset(name, new sources.RawSource(html));
+        }
+      });
+    });
+  }
+}
 
 module.exports = {
   entry: {
@@ -10,6 +32,8 @@ module.exports = {
   output: {
     path: path.resolve(__dirname, 'dist'),
     filename: '[name].js',
+    // Workers and other chunks: the name changes with the content (see VersionScriptsPlugin).
+    chunkFilename: '[name].[contenthash:10].js',
     clean: true,
   },
   mode: 'development',
@@ -31,6 +55,7 @@ module.exports = {
     }],
   },
   plugins: [
+    new VersionScriptsPlugin(),
     new CopyWebpackPlugin({
       patterns: [
         { from: path.resolve(__dirname, 'patchNote.json'), to: 'patchNote.json' },
