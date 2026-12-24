@@ -3560,6 +3560,10 @@ function showHitpointsGained(simResult, playerToDisplay) {
                 sourceText = "Bloom";
                 sourceFullHrid = "combatStats.bloom";
                 break;
+            case "parry":
+                sourceText = "Parry";
+                sourceFullHrid = "combatStats.parry";
+                break;
             default:
                 if (itemDetailMap[source]) {
                     sourceText = itemDetailMap[source].name;
