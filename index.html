@@ -283,9 +283,94 @@
             transition: none;
         }
 
-        body.dark-mode #savedSimsTable {
-            --bs-table-color: #f0f0f0;
-            --bs-table-bg: transparent;
+        /* Saved sims sidebar: closed it is a rail with a vertical label, open it pushes the page right. */
+        html body {
+            --saved-sims-width: 2.25rem;
+            margin-left: var(--saved-sims-width);
+        }
+        html body.saved-sims-open {
+            --saved-sims-width: 15rem;
+        }
+        #savedSimsSidebar {
+            position: fixed;
+            inset: 0 auto 0 0;
+            z-index: 1030;
+            width: var(--saved-sims-width);
+            display: flex;
+            flex-direction: column;
+            background-color: #f8f9fa;
+            border-right: 1px solid #dee2e6;
+        }
+        #buttonSavedSims {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 0;
+            border: 0;
+            background: none;
+            color: inherit;
+            font-weight: 600;
+            writing-mode: vertical-rl;
+        }
+        .saved-sims-open #buttonSavedSims {
+            flex: none;
+            padding: 0.75rem;
+            writing-mode: horizontal-tb;
+        }
+        #buttonSavedSims:hover {
+            background-color: rgba(128, 128, 128, 0.15);
+        }
+        .saved-sims-arrow::before {
+            content: "\25B6";
+            font-size: 0.7rem;
+        }
+        .saved-sims-open .saved-sims-arrow::before {
+            content: "\25C0";
+        }
+        #savedSimsPanel {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 0.75rem 0.75rem;
+        }
+        .saved-sims-open #savedSimsPanel {
+            display: block;
+        }
+        .saved-sim {
+            margin-bottom: 0.5rem;
+            padding: 0.5rem;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            overflow-wrap: anywhere;
+        }
+        .saved-sim.shown {
+            border-color: #0d6efd;
+            box-shadow: inset 3px 0 #0d6efd;
+        }
+        .saved-sim-eph {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+        .saved-sim-time {
+            opacity: 0.7;
+        }
+        body.dark-mode #savedSimsSidebar {
+            background-color: #3a3a3a;
+            border-color: #555;
+        }
+        body.dark-mode .saved-sim {
+            border-color: #666;
+        }
+        body.dark-mode .saved-sim.shown {
+            border-color: #6ea8fe;
+            box-shadow: inset 3px 0 #6ea8fe;
+        }
+        /* No room to push the page: the open sidebar covers it. */
+        @media (max-width: 1199.98px) {
+            html body {
+                margin-left: 2.25rem;
+            }
         }
 
         /* Results summary (resultSummary.js). */
@@ -390,6 +475,18 @@
 </head>
 
 <body class="p-3">
+    <!-- Saved sims: a rail on the left that opens into a list (main.js, "Saved sims"). -->
+    <aside id="savedSimsSidebar">
+        <button type="button" id="buttonSavedSims" aria-controls="savedSimsPanel">
+            <span class="saved-sims-arrow" aria-hidden="true"></span>
+            <span data-i18n="common:savedSims.title">Saved sims</span>
+        </button>
+        <div id="savedSimsPanel">
+            <p id="savedSimsEmpty" class="small" data-i18n="common:savedSims.empty">Nothing saved yet.</p>
+            <div id="savedSimsList"></div>
+            <p class="small saved-sim-time" data-i18n="common:savedSims.hint">Loading replaces the current players and settings with the saved ones and shows the saved result. Saves are kept in this browser only.</p>
+        </div>
+    </aside>
     <div class="container-fluid">
         <ul class="nav nav-tabs" id="playerTab" role="tablist">
             <li class="nav-item">
@@ -1387,8 +1484,6 @@
                     <b class="me-auto" data-i18n="common:simulationResults.title">Simulation Results</b>
                     <button type="button" class="btn btn-outline-secondary btn-sm" id="buttonSaveSim" disabled
                         data-i18n="common:savedSims.save">Save</button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm" id="buttonSavedSims"
-                        data-bs-toggle="modal" data-bs-target="#savedSimsModal" data-i18n="common:savedSims.title">Saved sims</button>
                 </div>
                 <!-- Filled by resultSummary.js -->
                 <div id="resultSummary">
@@ -2102,33 +2197,6 @@
                     <button type="button" class="btn btn-primary" id="buttonCreateShareURL" data-i18n="common:share.create">Create Link</button>
                     <button type="button" class="btn btn-success" id="buttonCopyShareURL" disabled data-i18n="common:share.copy">Copy Link</button>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="common:controls.close">Close</button>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="modal" id="savedSimsModal" tabindex="-1">
-        <div class="modal-dialog modal-lg modal-dialog-scrollable">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" data-i18n="common:savedSims.title">Saved sims</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <p class="small" data-i18n="common:savedSims.hint">Loading replaces the current players and settings with the saved ones and shows the saved result. Saves are kept in this browser only.</p>
-                    <p id="savedSimsEmpty" class="d-none" data-i18n="common:savedSims.empty">Nothing saved yet.</p>
-                    <table class="table align-middle d-none" id="savedSimsTable">
-                        <thead>
-                            <tr>
-                                <th data-i18n="common:savedSims.zone">Zone</th>
-                                <th data-i18n="common:savedSims.tier">Tier</th>
-                                <th>EPH</th>
-                                <th data-i18n="common:savedSims.players">Players</th>
-                                <th data-i18n="common:savedSims.time">Saved</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody id="savedSimsBody"></tbody>
-                    </table>
                 </div>
             </div>
         </div>

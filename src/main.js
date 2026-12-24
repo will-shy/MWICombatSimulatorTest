@@ -74,6 +74,8 @@ let playerDataMap = {
     "4": "{\"player\":{\"attackLevel\":1,\"magicLevel\":1,\"meleeLevel\":1,\"rangedLevel\":1,\"defenseLevel\":1,\"staminaLevel\":1,\"intelligenceLevel\":1,\"equipment\":[]},\"food\":{\"/action_types/combat\":[{\"itemHrid\":\"\"},{\"itemHrid\":\"\"},{\"itemHrid\":\"\"}]},\"drinks\":{\"/action_types/combat\":[{\"itemHrid\":\"\"},{\"itemHrid\":\"\"},{\"itemHrid\":\"\"}]},\"abilities\":[{\"abilityHrid\":\"\",\"level\":\"1\"},{\"abilityHrid\":\"\",\"level\":\"1\"},{\"abilityHrid\":\"\",\"level\":\"1\"},{\"abilityHrid\":\"\",\"level\":\"1\"},{\"abilityHrid\":\"\",\"level\":\"1\"}],\"triggerMap\":{},\"zone\":\"/actions/combat/fly\",\"simulationTime\":\"100\",\"houseRooms\":{\"/house_rooms/dairy_barn\":0,\"/house_rooms/garden\":0,\"/house_rooms/log_shed\":0,\"/house_rooms/forge\":0,\"/house_rooms/workshop\":0,\"/house_rooms/sewing_parlor\":0,\"/house_rooms/kitchen\":0,\"/house_rooms/brewery\":0,\"/house_rooms/laboratory\":0,\"/house_rooms/dining_room\":0,\"/house_rooms/library\":0,\"/house_rooms/dojo\":0,\"/house_rooms/gym\":0,\"/house_rooms/armory\":0,\"/house_rooms/archery_range\":0,\"/house_rooms/mystical_study\":0,\"/house_rooms/observatory\":0},\"achievements\":{}}",
     "5": "{\"player\":{\"attackLevel\":1,\"magicLevel\":1,\"meleeLevel\":1,\"rangedLevel\":1,\"defenseLevel\":1,\"staminaLevel\":1,\"intelligenceLevel\":1,\"equipment\":[]},\"food\":{\"/action_types/combat\":[{\"itemHrid\":\"\"},{\"itemHrid\":\"\"},{\"itemHrid\":\"\"}]},\"drinks\":{\"/action_types/combat\":[{\"itemHrid\":\"\"},{\"itemHrid\":\"\"},{\"itemHrid\":\"\"}]},\"abilities\":[{\"abilityHrid\":\"\",\"level\":\"1\"},{\"abilityHrid\":\"\",\"level\":\"1\"},{\"abilityHrid\":\"\",\"level\":\"1\"},{\"abilityHrid\":\"\",\"level\":\"1\"},{\"abilityHrid\":\"\",\"level\":\"1\"}],\"triggerMap\":{},\"zone\":\"/actions/combat/fly\",\"simulationTime\":\"100\",\"houseRooms\":{\"/house_rooms/dairy_barn\":0,\"/house_rooms/garden\":0,\"/house_rooms/log_shed\":0,\"/house_rooms/forge\":0,\"/house_rooms/workshop\":0,\"/house_rooms/sewing_parlor\":0,\"/house_rooms/kitchen\":0,\"/house_rooms/brewery\":0,\"/house_rooms/laboratory\":0,\"/house_rooms/dining_room\":0,\"/house_rooms/library\":0,\"/house_rooms/dojo\":0,\"/house_rooms/gym\":0,\"/house_rooms/armory\":0,\"/house_rooms/archery_range\":0,\"/house_rooms/mystical_study\":0,\"/house_rooms/observatory\":0},\"achievements\":{}}"
 };
+// Every slot blank, as the page starts.
+const BLANK_PLAYER_DATA = { ...playerDataMap };
 window.revenue = 0;
 window.noRngRevenue = 0;
 window.expenses = 0;
@@ -165,10 +167,12 @@ function onWorkerMessage(event) {
             finishProgress();
             //console.log("SIM RESULTS: ", event.data.simResult);
             shownSimSetup = startedSimSetup;
-            shownSimSaved = false;
+            shownSimId = null;
             showSimulationResult(event.data.simResult);
             updateContent();
             updateSaveSimButton();
+            // The outlined save is no longer the one on screen.
+            renderSavedSims();
             buttonStartSimulation.disabled = false;
             buttonStopSimulation.style.display = 'none';
             document.getElementById('buttonShowAllSimData').style.display = 'none';
@@ -350,7 +354,6 @@ function initLevelledBonusSections() {
                 let level = Number(e.target.value) || 0;
                 level = Math.max(0, Math.min(entry.maxLevel, Math.floor(level)));
                 player[section.playerKey][entry.hrid] = level;
-                cacheLevelledBonusesForCharacter();
                 updateUI();
             });
 
@@ -363,7 +366,7 @@ function initLevelledBonusSections() {
         list.replaceChildren(...newChildren);
     }
 
-    // Restore whatever was cached for the character currently shown on the active tab.
+    // Restore the ability book cached for the character currently shown on the active tab.
     loadLevelledBonusesIntoUI(null);
     initCharacterNameListeners();
 }
@@ -381,16 +384,13 @@ function createLevelledBonusInput(section, entry) {
     return levelInput;
 }
 
-// Writes the levels held in `set` into both the UI fields and player state, defaulting anything
-// missing to 0 so that sets saved before these sections existed still load cleanly. A set that
-// carries no levels at all for a section falls back to whatever is cached for the character,
-// which is what keeps these values across a set imported straight from the game.
+// Writes the levels held in `set` into both the UI fields and player state. The set is the only source:
+// anything it leaves out is 0.
 function loadLevelledBonusesIntoUI(set, playerId = currentPlayerTabId) {
-    const cached = getCachedLevelledBonuses(playerId);
-    knownAbilityLevels = abilityLevelsFromSet(set, cached);
+    loadAbilityBook(set, playerId);
 
     for (const section of LEVELLED_BONUS_SECTIONS) {
-        const levels = set?.[section.playerKey] ?? cached?.[section.playerKey];
+        const levels = set?.[section.playerKey];
         for (const entry of Object.values(section.detailMap)) {
             const field = document.querySelector('[' + section.hridAttribute + '="' + entry.hrid + '"]');
             const level = Number(levels?.[entry.hrid]) || 0;
@@ -400,17 +400,20 @@ function loadLevelledBonusesIntoUI(set, playerId = currentPlayerTabId) {
             player[section.playerKey][entry.hrid] = level;
         }
     }
-
-    cacheLevelledBonusesForCharacter(playerId);
 }
 
-// The ability book is per character like the bonuses above: a set that carries one replaces it,
+function loadAbilityBook(set, playerId) {
+    knownAbilityLevels = abilityLevelsFromSet(set, getCachedAbilityLevels(playerId));
+    cacheAbilityLevelsForCharacter(playerId);
+}
+
+// The ability book is per character: a set that carries one replaces it,
 // otherwise the character's cached book stands. Either way the five equipped slots are folded in on
 // top, so a set exported before the book existed still teaches us the levels it does carry. Handles
 // both shapes in play: imports use { abilityHrid, level }, saved gear sets use { ability, level }.
-function abilityLevelsFromSet(set, cached) {
+function abilityLevelsFromSet(set, cachedLevels) {
     const imported = set?.abilityLevels;
-    const base = imported && Object.keys(imported).length > 0 ? imported : cached?.abilityLevels;
+    const base = imported && Object.keys(imported).length > 0 ? imported : cachedLevels;
     let levels = Object.assign({}, base);
 
     for (const slot of Object.values(set?.abilities ?? {})) {
@@ -424,8 +427,9 @@ function abilityLevelsFromSet(set, cached) {
     return levels;
 }
 
-// Levelled bonuses belong to a character rather than to a gear set, so they are cached under the
-// character name typed into the player tab and survive reloads and set imports.
+// The ability book belongs to a character rather than to a gear set, so it is cached under the character
+// name typed into the player tab and survives reloads and set imports. The key's name is from when it
+// also held shrine and labyrinth levels.
 const CHARACTER_BONUS_CACHE_KEY = "characterLevelledBonuses";
 
 function getCharacterName(playerId) {
@@ -469,13 +473,13 @@ function saveCharacterBonusCache(cache) {
     try {
         localStorage.setItem(CHARACTER_BONUS_CACHE_KEY, JSON.stringify(cache));
     } catch (e) {
-        console.log("Could not cache levelled bonuses: " + e);
+        console.log("Could not cache ability levels: " + e);
     }
 }
 
-function getCachedLevelledBonuses(playerId) {
+function getCachedAbilityLevels(playerId) {
     const name = getCharacterName(playerId);
-    return name ? loadCharacterBonusCache()[name] ?? null : null;
+    return name ? loadCharacterBonusCache()[name]?.abilityLevels ?? null : null;
 }
 
 // The in-game exporter reports guild shrine levels as { force, tempo, spirit }, keyed by the guild
@@ -498,40 +502,27 @@ function shrineLevelsFromGuildShrine(guildShrine) {
     return Object.keys(levels).length > 0 ? levels : null;
 }
 
-// Shrines are a character bonus, so an import only speaks for the shrines it names: those override,
-// everything else keeps the character's cached level. A set with no shrine information at all is
-// left untouched so loadLevelledBonusesIntoUI falls back to the cache wholesale.
-function normalizeImportedShrines(set, playerId = currentPlayerTabId) {
-    if (!set || typeof set !== "object" || set.shrines) {
-        return set;
+// Gives a set from the in-game exporter the `shrines` the rest of the page reads.
+function normalizeImportedShrines(set) {
+    if (set && typeof set === "object" && !set.shrines) {
+        set.shrines = shrineLevelsFromGuildShrine(set.guildShrine) ?? {};
     }
-
-    const fromGuild = shrineLevelsFromGuildShrine(set.guildShrine);
-    if (!fromGuild) {
-        return set;
-    }
-
-    set.shrines = Object.assign({}, getCachedLevelledBonuses(playerId)?.shrines, fromGuild);
     return set;
 }
 
-function cacheLevelledBonusesForCharacter(playerId = currentPlayerTabId) {
+function cacheAbilityLevelsForCharacter(playerId = currentPlayerTabId) {
     const name = getCharacterName(playerId);
     if (!name) {
         return;
     }
 
     let cache = loadCharacterBonusCache();
-    let entry = { abilityLevels: { ...knownAbilityLevels } };
-    for (const section of LEVELLED_BONUS_SECTIONS) {
-        entry[section.playerKey] = { ...player[section.playerKey] };
-    }
-    cache[name] = entry;
+    cache[name] = { abilityLevels: { ...knownAbilityLevels } };
     saveCharacterBonusCache(cache);
 }
 
-// Renaming a tab re-points it at a different character: adopt that character's cached bonuses if
-// we have seen them before, otherwise claim the new name for the levels already on screen.
+// Renaming a tab re-points it at a different character: adopt that character's cached ability book if
+// we have seen it before, otherwise claim the new name for the current one.
 function initCharacterNameListeners() {
     for (const tab of document.querySelectorAll('#playerTab .nav-link')) {
         tab.addEventListener("blur", function () {
@@ -539,10 +530,10 @@ function initCharacterNameListeners() {
             if (playerId !== currentPlayerTabId) {
                 return;
             }
-            if (getCachedLevelledBonuses(playerId)) {
-                loadLevelledBonusesIntoUI(null, playerId);
+            if (getCachedAbilityLevels(playerId)) {
+                loadAbilityBook(null, playerId);
             } else {
-                cacheLevelledBonusesForCharacter(playerId);
+                cacheAbilityLevelsForCharacter(playerId);
             }
         });
     }
@@ -1522,7 +1513,7 @@ function abilityLevelInputHandler(event) {
     const level = Number(event.target.value);
     if (hrid && level > 0) {
         knownAbilityLevels[hrid] = level;
-        cacheLevelledBonusesForCharacter();
+        cacheAbilityLevelsForCharacter();
     }
 }
 
@@ -5298,7 +5289,8 @@ function setDungeonMode(on) {
 // zone, applied whenever that player's tab is opened, so the group's zone is written into every slot
 // as well, otherwise switching tabs would undo it. The tier is set after the mode (dungeon mode
 // disables T3+), and so is the player selection: switching the mode ticks or clears every player. An
-// export without a `players` list selects the slots it holds.
+// export without a `players` list selects the slots it holds. Slots the group doesn't have become blank
+// players under their default name, so every tab still opens.
 function takeGroupExport(parsed) {
     const { [GROUP_ZONE_KEY]: zone, [GROUP_TIER_KEY]: tier, [GROUP_PLAYERS_KEY]: selected, ...players } = parsed || {};
     const zoneSelect = document.getElementById("selectZone");
@@ -5324,6 +5316,12 @@ function takeGroupExport(parsed) {
         difficultySelect.value = String(tier);
     }
     setSelectedPlayerSlots(Array.isArray(selected) ? selected : Object.keys(players).filter((slot) => /^[1-5]$/.test(slot)));
+    for (const [slot, blank] of Object.entries(BLANK_PLAYER_DATA)) {
+        if (!players[slot]) {
+            players[slot] = blank;
+            document.getElementById("player" + slot + "-tab").textContent = "Player " + slot;
+        }
+    }
     return players;
 }
 
@@ -5402,7 +5400,7 @@ async function applySharedGroupFromUrl() {
 // result with the setup that produced it, whatever has been edited since.
 let startedSimSetup = null;
 let shownSimSetup = null;
-let shownSimSaved = false;
+let shownSimId = null;
 
 const SIM_BUFF_INPUTS = ["comExp", "comDrop"];
 const MULTI_SIM_TOGGLES = ["simAllZoneToggle", "simAllSoloToggle", "simLabyrinthToggle", "simAllLabyrinthsToggle"];
@@ -5432,8 +5430,7 @@ function captureSimSetup() {
 function applySimSetup(setup) {
     // Mode switches tick or clear the players, so they come before the group's own selection.
     MULTI_SIM_TOGGLES.forEach((id) => setToggle(id, false));
-    // A group imported with fewer players has no data for the other slots; those keep what they hold.
-    playerDataMap = { ...playerDataMap, ...takeGroupExport(JSON.parse(setup.group)) };
+    playerDataMap = takeGroupExport(JSON.parse(setup.group));
     for (const [slot, name] of Object.entries(setup.names)) {
         document.getElementById("player" + slot + "-tab").textContent = name;
     }
@@ -5455,17 +5452,18 @@ function applySimSetup(setup) {
 // Labyrinth runs can't be saved: a group export has no labyrinth, room level or crates.
 function updateSaveSimButton() {
     const button = document.getElementById("buttonSaveSim");
-    button.disabled = !shownSimSetup || currentSimResults.isLabyrinth || shownSimSaved;
-    button.setAttribute("data-i18n", shownSimSaved ? "common:savedSims.saved" : "common:savedSims.save");
+    button.disabled = !shownSimSetup || currentSimResults.isLabyrinth || shownSimId !== null;
+    button.setAttribute("data-i18n", shownSimId !== null ? "common:savedSims.saved" : "common:savedSims.save");
     button.textContent = i18next.t(button.getAttribute("data-i18n"));
 }
 
 async function saveShownSim() {
     const setup = shownSimSetup;
     const group = JSON.parse(setup.group);
+    const id = crypto.randomUUID?.() ?? String(Date.now());
     try {
         await saveSim({
-            id: crypto.randomUUID?.() ?? String(Date.now()),
+            id,
             savedAt: Date.now(),
             zoneHrid: group.zone,
             difficultyTier: Number(group.difficultyTier),
@@ -5473,8 +5471,9 @@ async function saveShownSim() {
             eph: Number(resultSummaryInput.encounters.value),
             players: group.players.map((slot) => setup.names[slot]),
         }, { setup, simResult: currentSimResults });
-        shownSimSaved = shownSimSetup === setup;
+        if (shownSimSetup === setup) shownSimId = id;
         updateSaveSimButton();
+        renderSavedSims();
         showToast(i18next.t("common:savedSims.savedToast"), "success");
     } catch (err) {
         console.error("Saving the sim failed:", err);
@@ -5488,7 +5487,7 @@ async function loadSavedSim(id) {
         applySimSetup(setup);
         selectedPlayers = JSON.parse(setup.group).players;
         shownSimSetup = setup;
-        shownSimSaved = true;
+        shownSimId = id;
         currentSimResults = simResult;
         if (!selectedPlayers.includes(Number(currentPlayerTabId))) {
             // Switching the tab also draws the result.
@@ -5500,7 +5499,7 @@ async function loadSavedSim(id) {
         resetProgress();
         updateSaveSimButton();
         document.getElementById("buttonShowAllSimData").style.display = "none";
-        bootstrap.Modal.getOrCreateInstance(document.getElementById("savedSimsModal")).hide();
+        renderSavedSims();
         showToast(i18next.t("common:savedSims.loadedToast"), "success");
     } catch (err) {
         console.error("Loading the saved sim failed:", err);
@@ -5509,7 +5508,6 @@ async function loadSavedSim(id) {
 }
 
 async function renderSavedSims() {
-    const body = document.getElementById("savedSimsBody");
     let sims = [];
     try {
         sims = await listSims();
@@ -5517,56 +5515,79 @@ async function renderSavedSims() {
         console.error("Listing the saved sims failed:", err);
         showToast(i18next.t("common:savedSims.loadFailed"), "error");
     }
-    document.getElementById("savedSimsTable").classList.toggle("d-none", sims.length === 0);
     document.getElementById("savedSimsEmpty").classList.toggle("d-none", sims.length > 0);
 
-    body.replaceChildren(...sims.map((sim) => {
-        const row = document.createElement("tr");
-        const cell = (text) => {
-            const td = row.insertCell();
-            td.textContent = text;
-            return td;
+    document.getElementById("savedSimsList").replaceChildren(...sims.map((sim) => {
+        const item = createElement("div", "saved-sim" + (sim.id === shownSimId ? " shown" : ""));
+        const line = (className, ...parts) => {
+            const div = createElement("div", className);
+            div.append(...parts);
+            item.append(div);
         };
-        cell(actionDetailMap[sim.zoneHrid]?.name ?? sim.zoneHrid).setAttribute("data-i18n", "actionNames." + sim.zoneHrid);
-        cell("T" + sim.difficultyTier);
-        const eph = cell(sim.eph.toFixed(1));
-        eph.className = "fw-bold";
-        // A dungeon has no encounters per hour; its number is clears per hour.
-        if (sim.isDungeon) {
-            const unit = createElement("div", "small fw-normal");
-            unit.setAttribute("data-i18n", "common:resultSummary.dungeons");
-            eph.append(unit);
-        }
-        cell(sim.players.join(", "));
-        cell(new Date(sim.savedAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" }));
-        const actions = cell("");
-        actions.className = "text-nowrap text-end";
+        const translated = (key, text = "") => {
+            const span = createElement("span", "", text);
+            span.setAttribute("data-i18n", key);
+            return span;
+        };
         const button = (className, key, onClick) => {
             const element = createElement("button", "btn btn-sm " + className);
             element.type = "button";
             element.setAttribute("data-i18n", key);
             element.addEventListener("click", onClick);
-            actions.append(element, " ");
+            return element;
         };
-        button("btn-primary", "common:savedSims.load", () => loadSavedSim(sim.id));
-        button("btn-outline-danger", "common:savedSims.delete", async () => {
-            if (!confirm(i18next.t("common:savedSims.confirmDelete"))) return;
-            try {
-                await deleteSim(sim.id);
-            } catch (err) {
-                console.error("Deleting the saved sim failed:", err);
-                showToast(i18next.t("common:savedSims.deleteFailed"), "error");
-            }
-            renderSavedSims();
-        });
-        return row;
+
+        line("fw-bold", translated("actionNames." + sim.zoneHrid, actionDetailMap[sim.zoneHrid]?.name ?? sim.zoneHrid), " T" + sim.difficultyTier);
+        // A dungeon has no encounters per hour; its number is clears per hour.
+        line("", createElement("span", "saved-sim-eph", sim.eph.toFixed(1)), " ",
+            sim.isDungeon ? translated("common:resultSummary.dungeons") : "EPH");
+        line("small", sim.players.join(", "));
+        line("small saved-sim-time", new Date(sim.savedAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" }));
+        line("d-flex gap-2 mt-1",
+            button("btn-outline-secondary", "common:savedSims.load", () => loadSavedSim(sim.id)),
+            button("btn-outline-danger", "common:savedSims.delete", () => deleteSavedSim(sim.id)));
+        return item;
     }));
     updateContent();
 }
 
+async function deleteSavedSim(id) {
+    if (!confirm(i18next.t("common:savedSims.confirmDelete"))) return;
+    try {
+        await deleteSim(id);
+        if (shownSimId === id) {
+            // Still on screen, so it can be saved again.
+            shownSimId = null;
+            updateSaveSimButton();
+        }
+    } catch (err) {
+        console.error("Deleting the saved sim failed:", err);
+        showToast(i18next.t("common:savedSims.deleteFailed"), "error");
+    }
+    renderSavedSims();
+}
+
+const SAVED_SIMS_OPEN_KEY = "savedSimsOpen";
+
 function initSavedSims() {
     document.getElementById("buttonSaveSim").addEventListener("click", saveShownSim);
-    document.getElementById("savedSimsModal").addEventListener("show.bs.modal", renderSavedSims);
+
+    const toggle = document.getElementById("buttonSavedSims");
+    const setOpen = (open) => {
+        document.body.classList.toggle("saved-sims-open", open);
+        toggle.setAttribute("aria-expanded", open);
+        // The page's width changed: lets the bonus buttons refit.
+        window.dispatchEvent(new Event("resize"));
+    };
+    // Below this width the sidebar covers the page, so it starts closed there.
+    const wide = window.matchMedia("(min-width: 1200px)").matches;
+    setOpen(wide && localStorage.getItem(SAVED_SIMS_OPEN_KEY) !== "false");
+    toggle.addEventListener("click", () => {
+        const open = !document.body.classList.contains("saved-sims-open");
+        setOpen(open);
+        localStorage.setItem(SAVED_SIMS_OPEN_KEY, open);
+    });
+    renderSavedSims();
 }
 
 // #endregion
@@ -5875,7 +5896,7 @@ function savePreviousPlayer(playerId) {
 function updateNextPlayer(currentPlayerNumber) {
     let playerImportData = playerDataMap[currentPlayerNumber];
     let importSet = JSON.parse(playerImportData);
-    normalizeImportedShrines(importSet, currentPlayerNumber);
+    normalizeImportedShrines(importSet);
     ["stamina", "intelligence", "attack", "melee", "defense", "ranged", "magic"].forEach((skill) => {
         let levelInput = document.getElementById("inputLevel_" + skill);
         if (skill == "melee" && !importSet.player["meleeLevel"] && importSet.player["powerLevel"]) {

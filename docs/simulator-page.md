@@ -33,7 +33,14 @@ Layout rules for `index.html` / `src/main.js`.
   setup it was **started** with (`captureSimSetup`: group export, tab names, duration, moo pass, community
   buffs, scrolls), so later edits never mix in. Load restores both without re-running. Stored in IndexedDB
   `mwiSavedSims`, this browser only; the list reads only the summaries (zone, tier, EPH, players, time).
+  The list is a collapsible sidebar on the left (`#savedSimsSidebar`), not a dialog; open or closed is kept in
+  localStorage `savedSimsOpen`, and the sim on screen is outlined. Below 1200px it covers the page and starts closed.
   Dungeons show clears/h in place of EPH. Labyrinth and all-zones runs can't be saved. A new sim setting
-  belongs in `captureSimSetup` and `applySimSetup`.
+  belongs in `captureSimSetup` and `applySimSetup`. A save stands on its own: it doesn't need the loadout
+  plugin or anything else in the browser.
+- **Shrine and labyrinth levels come only from the set** (import, share link, saved sim) or from typing them in.
+  What a set leaves out is 0. They used to be remembered per character name in localStorage; that is gone.
+  The ability book (levels of abilities not equipped) still is, under `characterLevelledBonuses`.
+- **Importing fewer than five players** leaves the other slots blank, not missing (`takeGroupExport`).
 - **Userscripts read this page.** ICTime needs `#noRngDrops`, the `common:dropDetails` heading and the zh
   section titles; the loadout plugin puts its party banner after the row holding `#darkModeToggle`.
