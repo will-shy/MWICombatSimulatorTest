@@ -34,6 +34,8 @@ const GROUPS = {
 };
 
 const KEY_STATS = new Set(["maxHitpoints", "maxManapoints", "overallResistance"]);
+// Worth seeing even at 0.
+const ALWAYS_SHOWN = new Set(["criticalRate", "criticalDamage"]);
 // Every unit has 100 threat; only a change from it is worth a row.
 const BASE_VALUES = { totalThreat: 100 };
 
@@ -66,6 +68,7 @@ export function initCombatStatsPanel() {
 export function filterCombatStats(combatStats, combatStyles) {
     const used = new Set([...combatStyles].map((hrid) => hrid?.split("/").pop()));
     const isEmpty = (stat) => {
+        if (ALWAYS_SHOWN.has(stat)) return false;
         const style = styleOf(stat);
         if (style) return !used.has(style);
         if (stat === "defensiveMaxDamage") return !combatStats.defensiveDamage;

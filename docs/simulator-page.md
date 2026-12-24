@@ -6,7 +6,7 @@ Layout rules for `index.html` / `src/main.js`.
   `combatStat_*` ids and `main.js` fills them; the module moves them into four groups and hides rows
   that say nothing about the build. Hidden: a stat at its empty value (0; threat at its base 100), the
   accuracy/damage of a combat style used by neither the weapon nor an equipped damage ability, defensive
-  damage without gear for it. "Show all" (`localStorage` `combatStatsShowAll`) shows every row. **A new
+  damage without gear for it. Critical rate and damage always show, even at 0. "Show all" (`localStorage` `combatStatsShowAll`) shows every row. **A new
   stat row must also be listed in `GROUPS`**, or it stays outside the groups and is never hidden.
 - **Overall Resistance** = (armor + average of water, nature and fire resistance) / 2, as the kernel's
   `overall_resistance`.
