@@ -29,5 +29,11 @@ Layout rules for `index.html` / `src/main.js`.
   in the middle, so a button at the top means a long mouse trip (tried and reverted).
 - **Progress bar:** opening the start dialog empties it, and so does starting a run. A single run shows the elapsed
   time on an empty bar until it is done; only runs that report progress (all zones) fill gradually.
+- **Saved sims** (`src/savedSims.js`, "Saved sims" region of `main.js`): Save keeps the shown result with the
+  setup it was **started** with (`captureSimSetup`: group export, tab names, duration, moo pass, community
+  buffs, scrolls), so later edits never mix in. Load restores both without re-running. Stored in IndexedDB
+  `mwiSavedSims`, this browser only; the list reads only the summaries (zone, tier, EPH, players, time).
+  Dungeons show clears/h in place of EPH. Labyrinth and all-zones runs can't be saved. A new sim setting
+  belongs in `captureSimSetup` and `applySimSetup`.
 - **Userscripts read this page.** ICTime needs `#noRngDrops`, the `common:dropDetails` heading and the zh
   section titles; the loadout plugin puts its party banner after the row holding `#darkModeToggle`.

@@ -236,5 +236,24 @@
         "noPrices": "请先获取价格",
         "outOfMana": "法力值耗尽时间占比",
         "levelGap": "等级差惩罚"
+    },
+    "savedSims": {
+        "save": "保存",
+        "saved": "已保存",
+        "title": "已保存的模拟",
+        "hint": "加载后，当前的玩家配置和设置会被替换成保存时的，并显示当时的结果。只保存在这个浏览器里。",
+        "empty": "还没有保存的模拟。",
+        "zone": "地区",
+        "tier": "难度",
+        "players": "玩家",
+        "time": "保存时间",
+        "load": "加载",
+        "delete": "删除",
+        "confirmDelete": "确定删除这个保存的模拟吗？",
+        "savedToast": "已保存模拟。",
+        "loadedToast": "已加载保存的模拟。",
+        "saveFailed": "保存模拟失败。",
+        "loadFailed": "加载保存的模拟失败。",
+        "deleteFailed": "删除保存的模拟失败。"
     }
 }

@@ -283,6 +283,11 @@
             transition: none;
         }
 
+        body.dark-mode #savedSimsTable {
+            --bs-table-color: #f0f0f0;
+            --bs-table-bg: transparent;
+        }
+
         /* Results summary (resultSummary.js). */
         #resultSummaryTiles {
             display: grid;
@@ -1378,8 +1383,12 @@
                 <!-- #endregion -->
             </div>
             <div class="col-md-5">
-                <div class="row mb-3">
-                    <b data-i18n="common:simulationResults.title">Simulation Results</b>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <b class="me-auto" data-i18n="common:simulationResults.title">Simulation Results</b>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="buttonSaveSim" disabled
+                        data-i18n="common:savedSims.save">Save</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="buttonSavedSims"
+                        data-bs-toggle="modal" data-bs-target="#savedSimsModal" data-i18n="common:savedSims.title">Saved sims</button>
                 </div>
                 <!-- Filled by resultSummary.js -->
                 <div id="resultSummary">
@@ -2093,6 +2102,33 @@
                     <button type="button" class="btn btn-primary" id="buttonCreateShareURL" data-i18n="common:share.create">Create Link</button>
                     <button type="button" class="btn btn-success" id="buttonCopyShareURL" disabled data-i18n="common:share.copy">Copy Link</button>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="common:controls.close">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal" id="savedSimsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" data-i18n="common:savedSims.title">Saved sims</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small" data-i18n="common:savedSims.hint">Loading replaces the current players and settings with the saved ones and shows the saved result. Saves are kept in this browser only.</p>
+                    <p id="savedSimsEmpty" class="d-none" data-i18n="common:savedSims.empty">Nothing saved yet.</p>
+                    <table class="table align-middle d-none" id="savedSimsTable">
+                        <thead>
+                            <tr>
+                                <th data-i18n="common:savedSims.zone">Zone</th>
+                                <th data-i18n="common:savedSims.tier">Tier</th>
+                                <th>EPH</th>
+                                <th data-i18n="common:savedSims.players">Players</th>
+                                <th data-i18n="common:savedSims.time">Saved</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="savedSimsBody"></tbody>
+                    </table>
                 </div>
             </div>
         </div>

@@ -35,6 +35,7 @@ import { playerAbilities } from "./combatsimulator/playerAbilities.js";
 import { combatScrolls } from "./combatScrolls.js";
 import { filterCombatStats, initCombatStatsPanel } from "./combatStatsPanel.js";
 import { renderResultSummary } from "./resultSummary.js";
+import { deleteSim, listSims, loadSim, saveSim } from "./savedSims.js";
 
 import patchNote from "../patchNote.json";
 
@@ -163,8 +164,11 @@ function onWorkerMessage(event) {
         case "simulation_result":
             finishProgress();
             //console.log("SIM RESULTS: ", event.data.simResult);
+            shownSimSetup = startedSimSetup;
+            shownSimSaved = false;
             showSimulationResult(event.data.simResult);
             updateContent();
+            updateSaveSimButton();
             buttonStartSimulation.disabled = false;
             buttonStopSimulation.style.display = 'none';
             document.getElementById('buttonShowAllSimData').style.display = 'none';
@@ -4115,6 +4119,7 @@ function initSimulationControls() {
         }
         // buttonStartSimulation.disabled = true;
         buttonStopSimulation.style.display = 'block';
+        startedSimSetup = captureSimSetup();
         startSimulation(selectedPlayers);
     });
 
@@ -5391,6 +5396,181 @@ async function applySharedGroupFromUrl() {
 
 // #endregion
 
+// #region Saved sims
+
+// The setup a run was started with. It is taken at the start, not when saving, so a save always pairs a
+// result with the setup that produced it, whatever has been edited since.
+let startedSimSetup = null;
+let shownSimSetup = null;
+let shownSimSaved = false;
+
+const SIM_BUFF_INPUTS = ["comExp", "comDrop"];
+const MULTI_SIM_TOGGLES = ["simAllZoneToggle", "simAllSoloToggle", "simLabyrinthToggle", "simAllLabyrinthsToggle"];
+
+function setToggle(id, checked) {
+    const toggle = document.getElementById(id);
+    if (toggle && toggle.checked !== checked) {
+        toggle.checked = checked;
+        toggle.dispatchEvent(new Event("change"));
+    }
+}
+
+function captureSimSetup() {
+    return {
+        group: groupExportText(),
+        names: Object.fromEntries([1, 2, 3, 4, 5].map((slot) => [slot, getCharacterName(slot)])),
+        simulationTime: document.getElementById("inputSimulationTime").value,
+        mooPass: document.getElementById("mooPassToggle").checked,
+        buffs: Object.fromEntries(SIM_BUFF_INPUTS.map((name) => [name, {
+            on: document.getElementById(name + "Toggle").checked,
+            value: document.getElementById(name + "Input").value,
+        }])),
+        scrolls: [1, 2, 3, 4, 5].filter((slot) => document.getElementById("combatScrollsPlayer" + slot)?.checked),
+    };
+}
+
+function applySimSetup(setup) {
+    // Mode switches tick or clear the players, so they come before the group's own selection.
+    MULTI_SIM_TOGGLES.forEach((id) => setToggle(id, false));
+    // A group imported with fewer players has no data for the other slots; those keep what they hold.
+    playerDataMap = { ...playerDataMap, ...takeGroupExport(JSON.parse(setup.group)) };
+    for (const [slot, name] of Object.entries(setup.names)) {
+        document.getElementById("player" + slot + "-tab").textContent = name;
+    }
+    document.getElementById("inputSimulationTime").value = setup.simulationTime;
+    setToggle("mooPassToggle", setup.mooPass);
+    for (const name of SIM_BUFF_INPUTS) {
+        document.getElementById(name + "Input").value = setup.buffs[name].value;
+        setToggle(name + "Toggle", setup.buffs[name].on);
+        document.getElementById(name + "Input").dispatchEvent(new Event("change"));
+    }
+    for (const slot of [1, 2, 3, 4, 5]) {
+        setToggle("combatScrollsPlayer" + slot, setup.scrolls.includes(slot));
+    }
+    updateNextPlayer(currentPlayerTabId);
+    updateState();
+    updateUI();
+}
+
+// Labyrinth runs can't be saved: a group export has no labyrinth, room level or crates.
+function updateSaveSimButton() {
+    const button = document.getElementById("buttonSaveSim");
+    button.disabled = !shownSimSetup || currentSimResults.isLabyrinth || shownSimSaved;
+    button.setAttribute("data-i18n", shownSimSaved ? "common:savedSims.saved" : "common:savedSims.save");
+    button.textContent = i18next.t(button.getAttribute("data-i18n"));
+}
+
+async function saveShownSim() {
+    const setup = shownSimSetup;
+    const group = JSON.parse(setup.group);
+    try {
+        await saveSim({
+            id: crypto.randomUUID?.() ?? String(Date.now()),
+            savedAt: Date.now(),
+            zoneHrid: group.zone,
+            difficultyTier: Number(group.difficultyTier),
+            isDungeon: !!currentSimResults.isDungeon,
+            eph: Number(resultSummaryInput.encounters.value),
+            players: group.players.map((slot) => setup.names[slot]),
+        }, { setup, simResult: currentSimResults });
+        shownSimSaved = shownSimSetup === setup;
+        updateSaveSimButton();
+        showToast(i18next.t("common:savedSims.savedToast"), "success");
+    } catch (err) {
+        console.error("Saving the sim failed:", err);
+        showToast(i18next.t("common:savedSims.saveFailed"), "error");
+    }
+}
+
+async function loadSavedSim(id) {
+    try {
+        const { setup, simResult } = await loadSim(id);
+        applySimSetup(setup);
+        selectedPlayers = JSON.parse(setup.group).players;
+        shownSimSetup = setup;
+        shownSimSaved = true;
+        currentSimResults = simResult;
+        if (!selectedPlayers.includes(Number(currentPlayerTabId))) {
+            // Switching the tab also draws the result.
+            document.getElementById("player" + selectedPlayers[0] + "-tab").click();
+        } else {
+            showSimulationResult(simResult);
+        }
+        updateContent();
+        resetProgress();
+        updateSaveSimButton();
+        document.getElementById("buttonShowAllSimData").style.display = "none";
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("savedSimsModal")).hide();
+        showToast(i18next.t("common:savedSims.loadedToast"), "success");
+    } catch (err) {
+        console.error("Loading the saved sim failed:", err);
+        showToast(i18next.t("common:savedSims.loadFailed"), "error");
+    }
+}
+
+async function renderSavedSims() {
+    const body = document.getElementById("savedSimsBody");
+    let sims = [];
+    try {
+        sims = await listSims();
+    } catch (err) {
+        console.error("Listing the saved sims failed:", err);
+        showToast(i18next.t("common:savedSims.loadFailed"), "error");
+    }
+    document.getElementById("savedSimsTable").classList.toggle("d-none", sims.length === 0);
+    document.getElementById("savedSimsEmpty").classList.toggle("d-none", sims.length > 0);
+
+    body.replaceChildren(...sims.map((sim) => {
+        const row = document.createElement("tr");
+        const cell = (text) => {
+            const td = row.insertCell();
+            td.textContent = text;
+            return td;
+        };
+        cell(actionDetailMap[sim.zoneHrid]?.name ?? sim.zoneHrid).setAttribute("data-i18n", "actionNames." + sim.zoneHrid);
+        cell("T" + sim.difficultyTier);
+        const eph = cell(sim.eph.toFixed(1));
+        eph.className = "fw-bold";
+        // A dungeon has no encounters per hour; its number is clears per hour.
+        if (sim.isDungeon) {
+            const unit = createElement("div", "small fw-normal");
+            unit.setAttribute("data-i18n", "common:resultSummary.dungeons");
+            eph.append(unit);
+        }
+        cell(sim.players.join(", "));
+        cell(new Date(sim.savedAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" }));
+        const actions = cell("");
+        actions.className = "text-nowrap text-end";
+        const button = (className, key, onClick) => {
+            const element = createElement("button", "btn btn-sm " + className);
+            element.type = "button";
+            element.setAttribute("data-i18n", key);
+            element.addEventListener("click", onClick);
+            actions.append(element, " ");
+        };
+        button("btn-primary", "common:savedSims.load", () => loadSavedSim(sim.id));
+        button("btn-outline-danger", "common:savedSims.delete", async () => {
+            if (!confirm(i18next.t("common:savedSims.confirmDelete"))) return;
+            try {
+                await deleteSim(sim.id);
+            } catch (err) {
+                console.error("Deleting the saved sim failed:", err);
+                showToast(i18next.t("common:savedSims.deleteFailed"), "error");
+            }
+            renderSavedSims();
+        });
+        return row;
+    }));
+    updateContent();
+}
+
+function initSavedSims() {
+    document.getElementById("buttonSaveSim").addEventListener("click", saveShownSim);
+    document.getElementById("savedSimsModal").addEventListener("show.bs.modal", renderSavedSims);
+}
+
+// #endregion
+
 function doSoloExport() {
     let zoneSelect = document.getElementById("selectZone");
     let simulationTimeInput = document.getElementById("inputSimulationTime");
@@ -6229,6 +6409,7 @@ initEquipmentSetsModal();
 initErrorHandling();
 initImportExportModal();
 initShareModal();
+initSavedSims();
 initRecoverStatsModal();
 initDamageDoneTaken();
 initPatchNotes();
