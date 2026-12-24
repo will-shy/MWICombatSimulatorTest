@@ -1,0 +1,128 @@
+// The summary at the top of Simulation Results: the headline numbers of the shown player as tiles,
+// a table comparing the whole party, and
+// the problems no tile shows (out of mana, level gap) as warnings under them. Deaths color their own tile.
+
+const ONE_SECOND = 1e9;
+const ONE_HOUR = 60 * 60 * ONE_SECOND;
+// Warnings turn from orange to red from here on.
+const OUT_OF_MANA_BAD = 0.1;
+const DEATHS_PER_HOUR_BAD = 1;
+// A mana gap shorter than this share of the run is noise.
+const OUT_OF_MANA_MIN = 0.001;
+
+const whole = (value) => Math.round(value).toLocaleString();
+const decimals = (value, digits) => value.toLocaleString(undefined, { maximumFractionDigits: digits });
+
+function outOfManaShare(simResult, player) {
+    const stat = simResult.playerRanOutOfMana?.[player] && simResult.playerRanOutOfManaTime?.[player];
+    if (!stat) return 0;
+    const open = stat.isOutOfMana ? simResult.simulatedTime - stat.startTimeForOutOfMana : 0;
+    return (stat.totalTimeForOutOfMana + open) / simResult.simulatedTime;
+}
+
+function damageOf(simResult, player) {
+    let total = 0;
+    for (const abilities of Object.values(simResult.attacks?.[player] ?? {})) {
+        for (const hits of Object.values(abilities)) {
+            for (const [damage, count] of Object.entries(hits)) {
+                if (damage !== "miss") total += Number(damage) * count;
+            }
+        }
+    }
+    return total;
+}
+
+const deathsPerHour = (simResult, player) => (simResult.deaths?.[player] ?? 0) / (simResult.simulatedTime / ONE_HOUR);
+const deathLevelOf = (deaths) => deaths >= DEATHS_PER_HOUR_BAD ? "bad" : deaths > 0 ? "warn" : "";
+const manaLevelOf = (share) => share >= OUT_OF_MANA_BAD ? "bad" : share >= OUT_OF_MANA_MIN ? "warn" : "";
+
+// One row per simulated player: DPS with its share of the party's, deaths/h and time out of mana.
+// Clicking a row opens that player's tab. Nothing for a solo run.
+function renderTeamTable(simResult, shownPlayer) {
+    const table = document.getElementById("resultTeam");
+    const players = Object.keys(simResult.dropRateMultiplier ?? {}).sort();
+    table.classList.toggle("d-none", players.length < 2);
+    if (players.length < 2) return;
+
+    const damage = Object.fromEntries(players.map((player) => [player, damageOf(simResult, player)]));
+    const partyDamage = Object.values(damage).reduce((sum, value) => sum + value, 0);
+    table.tBodies[0].replaceChildren(...players.map((player) => {
+        const deaths = deathsPerHour(simResult, player);
+        const outOfMana = outOfManaShare(simResult, player);
+        const tab = document.getElementById(player + "-tab");
+        const row = document.createElement("tr");
+        row.classList.toggle("shown", player === shownPlayer);
+        const cell = (text, level) => {
+            const td = row.insertCell();
+            td.textContent = text;
+            if (level) td.className = level;
+        };
+        cell(tab.textContent.trim());
+        cell(decimals(damage[player] * ONE_SECOND / simResult.simulatedTime, 1));
+        cell(partyDamage > 0 ? Math.round(100 * damage[player] / partyDamage) + "%" : "-");
+        cell(decimals(deaths, 2), deathLevelOf(deaths));
+        cell((outOfMana * 100).toFixed(1) + "%", manaLevelOf(outOfMana));
+        row.addEventListener("click", () => tab.click());
+        return row;
+    }));
+}
+
+function labelled(className, i18nKey, value, level) {
+    const box = document.createElement("div");
+    box.className = className + (level ? " " + level : "");
+    const label = document.createElement("span");
+    label.className = "summary-label";
+    label.setAttribute("data-i18n", i18nKey);
+    const number = document.createElement("span");
+    number.className = "summary-value";
+    number.textContent = value;
+    box.append(label, number);
+    return box;
+}
+
+// `encounters` is { labelKey, value } as the Kills section shows it; `drops` the expected drops of the
+// whole run (item hrid -> amount); `profit` the expected profit of the whole run, null without prices.
+export function renderResultSummary(simResult, player, { encounters, drops, profit }) {
+    const hours = simResult.simulatedTime / ONE_HOUR;
+    const xp = Object.values(simResult.experienceGained?.[player] ?? {}).reduce((sum, value) => sum + value, 0);
+    const deaths = deathsPerHour(simResult, player);
+    const outOfMana = outOfManaShare(simResult, player);
+    const levelGap = simResult.debuffOnLevelGap?.[player] ?? 0;
+
+    const tiles = [
+        labelled("summary-tile", encounters.labelKey, encounters.value),
+        labelled("summary-tile", "common:resultSummary.dps", decimals(damageOf(simResult, player) * ONE_SECOND / simResult.simulatedTime, 1)),
+        labelled("summary-tile", "common:resultSummary.xp", whole(xp / hours)),
+        labelled("summary-tile", "common:resultSummary.deaths", decimals(deaths, 2), deathLevelOf(deaths)),
+    ];
+    for (const [hrid, amount] of drops) {
+        if (hrid.endsWith("_key_fragment")) {
+            tiles.push(labelled("summary-tile", "itemNames." + hrid, decimals(amount / hours, 3) + "/h"));
+        }
+    }
+    if (drops.size > 0) {
+        const tile = labelled("summary-tile", "common:resultSummary.profit", profit === null ? "—" : whole(profit / hours),
+            profit < 0 ? "bad" : "");
+        tile.id = "summaryProfit";
+        if (profit === null) {
+            const hint = document.createElement("span");
+            hint.className = "summary-label";
+            hint.setAttribute("data-i18n", "common:resultSummary.noPrices");
+            tile.append(hint);
+        }
+        tiles.push(tile);
+    }
+
+    const warnings = [];
+    if (outOfMana >= OUT_OF_MANA_MIN) {
+        warnings.push(labelled("summary-warning", "common:resultSummary.outOfMana", (outOfMana * 100).toFixed(1) + "%",
+            manaLevelOf(outOfMana)));
+    }
+    if (levelGap < 0) {
+        warnings.push(labelled("summary-warning", "common:resultSummary.levelGap", (levelGap * 100).toFixed(1) + "%", "warn"));
+    }
+
+    renderTeamTable(simResult, player);
+    document.getElementById("resultSummaryTiles").replaceChildren(...tiles);
+    document.getElementById("resultSummaryWarnings").replaceChildren(...warnings);
+}

@@ -33,6 +33,8 @@ import { initAbilityPickers } from "./abilityPicker.js";
 import { attachTalismanPicker } from "./talismanPicker.js";
 import { playerAbilities } from "./combatsimulator/playerAbilities.js";
 import { combatScrolls } from "./combatScrolls.js";
+import { filterCombatStats, initCombatStatsPanel } from "./combatStatsPanel.js";
+import { renderResultSummary } from "./resultSummary.js";
 
 import patchNote from "../patchNote.json";
 
@@ -896,6 +898,7 @@ function updateCombatStatsUI() {
         "totalWaterResistance",
         "totalNatureResistance",
         "totalFireResistance",
+        "overallResistance",
         "totalThreat"
     ].forEach((stat) => {
         let element = document.getElementById("combatStat_" + stat);
@@ -970,6 +973,13 @@ function updateCombatStatsUI() {
         });
         element.innerHTML = value + "%";
     });
+
+    // The styles this build attacks with: its weapon's, and those of its equipped damage abilities.
+    const abilityStyles = abilities
+        .flatMap((hrid) => abilityDetailMap[hrid]?.abilityEffects ?? [])
+        .filter((effect) => effect.effectType === "/ability_effect_types/damage")
+        .map((effect) => effect.combatStyleHrid);
+    filterCombatStats(player.combatDetails.combatStats, [combatStyle, ...abilityStyles]);
 }
 
 // #endregion
@@ -2411,9 +2421,11 @@ function createDamageTakenAccordion(enemyIndex) {
 
 
 function initDamageDoneTaken() {
-    for (let i = 64; i > 0; i--) {
-        document.getElementById("simulationResultTotalDamageDone").insertAdjacentElement('afterend', createDamageDoneAccordion(i));
-        document.getElementById("simulationResultTotalDamageTaken").insertAdjacentElement('afterend', createDamageTakenAccordion(i));
+    const byMonster = document.getElementById("damageByMonster");
+    for (const createAccordion of [createDamageDoneAccordion, createDamageTakenAccordion]) {
+        for (let i = 1; i <= 64; i++) {
+            byMonster.append(createAccordion(i));
+        }
     }
 }
 
@@ -2449,7 +2461,7 @@ function showSimulationResult(simResult) {
     // The random-roll Profit row is no longer shown; only No RNG Profit is.
     window.noRngProfit = window.noRngRevenue - window.expenses;
     document.getElementById('noRngProfitSpan').innerText = window.noRngProfit.toLocaleString();
-    document.getElementById('noRngProfitPreview').innerText = window.noRngProfit.toLocaleString();
+    showResultSummary();
     
     // 显示战斗图表
     if (document.getElementById('hpMpVisualizationToggle').checked) {
@@ -3170,6 +3182,19 @@ function isHighlightedDrop(itemHrid) {
         || item?.equipmentDetail?.type === "/equipment_types/charm";
 }
 
+// What the results summary needs from the sections below it, kept so a price edit can redraw it.
+let resultSummaryInput = null;
+
+function showResultSummary() {
+    // Without market prices every item counts as -1, so there is no profit to show.
+    const profit = window.prices ? window.noRngProfit : null;
+    document.getElementById("noRngProfitPreview").innerText = profit === null ? "—" : profit.toLocaleString();
+    if (resultSummaryInput) {
+        const { simResult, playerToDisplay, encounters, drops } = resultSummaryInput;
+        renderResultSummary(simResult, playerToDisplay, { encounters, drops, profit });
+    }
+}
+
 function showKills(simResult, playerToDisplay) {
     let resultDiv = document.getElementById("simulationResultKills");
     let dropsResultDiv = document.getElementById("noRngDrops");
@@ -3257,6 +3282,16 @@ function showKills(simResult, playerToDisplay) {
         });
 
     let { totalDropMap, noRngTotalDropMap } = !simResult.isDungeon ? calcDropMaps(simResult, playerToDisplay) : {totalDropMap:new Map(), noRngTotalDropMap:new Map()};
+
+    resultSummaryInput = {
+        simResult,
+        playerToDisplay,
+        encounters: {
+            labelKey: simResult.isDungeon ? "common:resultSummary.dungeons" : "common:resultSummary.encounters",
+            value: encountersPerHour,
+        },
+        drops: noRngTotalDropMap,
+    };
 
     let revenueModalTable = document.querySelector("#revenueTable > tbody");
     let total = 0;
@@ -5851,7 +5886,7 @@ async function fetchPrices() {
     try {
 
         let btn = document.querySelector('#buttonGetPrices');
-        btn.classList.replace('btn-primary', 'btn-success');
+        btn.classList.replace('btn-outline-secondary', 'btn-outline-success');
 
         const pricesJson = await response.json();
 
@@ -5913,6 +5948,11 @@ async function fetchPrices() {
 
 document.getElementById("buttonGetPrices").onclick = async () => {
     await fetchPrices();
+    // Redraw the results on screen with the new prices.
+    if (window.prices && Object.keys(currentSimResults).length !== 0) {
+        showSimulationResult(currentSimResults);
+        updateContent();
+    }
 };
 
 document.addEventListener("input", (e) => {
@@ -5972,7 +6012,7 @@ document.addEventListener("input", (e) => {
         document.getElementById('profitSpan').innerText = window.profit.toLocaleString();
         window.noRngProfit = window.noRngRevenue - window.expenses;
         document.getElementById('noRngProfitSpan').innerText = window.noRngProfit.toLocaleString();
-        document.getElementById('noRngProfitPreview').innerText = window.noRngProfit.toLocaleString();
+        showResultSummary();
     }
 });
 
@@ -6178,6 +6218,7 @@ initRecoverStatsModal();
 initDamageDoneTaken();
 initPatchNotes();
 initExtraBuffSection();
+initCombatStatsPanel();
 initHpMpVisualization();
 
 updateState();

@@ -74,6 +74,7 @@
         "damageOverTime": "持续伤害",
         "parryAttack": "招架攻击",
         "source": "来源",
+        "byMonster": "按怪物查看",
         "hitChance": "命中率",
         "totalExperience": "总经验",
         "maxWaveReached" : "已完成最大波次",
@@ -214,5 +215,26 @@
         "sourceRounding": "进位取整",
         "achievements": "成就",
         "otherSource": "其他"
+    },
+    "combatStatsPanel": {
+        "showAll": "显示全部",
+        "damage": "输出",
+        "survival": "生存",
+        "special": "特效",
+        "experience": "训练与经验"
+    },
+    "resultSummary": {
+        "team": "全队",
+        "dpsShare": "伤害占比",
+        "outOfManaShort": "缺蓝时间",
+        "encounters": "战斗次数/时",
+        "dungeons": "地下城/时",
+        "dps": "DPS",
+        "xp": "经验/时",
+        "deaths": "死亡/时",
+        "profit": "期望利润/时",
+        "noPrices": "请先获取价格",
+        "outOfMana": "法力值耗尽时间占比",
+        "levelGap": "等级差惩罚"
     }
 }

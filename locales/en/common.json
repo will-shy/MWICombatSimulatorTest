@@ -75,6 +75,7 @@
     "damageOverTime": "damageOverTime",
     "parryAttack": "Parry Attack",
     "source": "Source",
+    "byMonster": "By monster",
     "hitChance": "Hitchance",
     "totalExperience": "Total Experience",
     "maxWaveReached": "Max Wave Reached",
@@ -216,5 +217,26 @@
     "sourceRounding": "Rounding",
     "achievements": "Achievements",
     "otherSource": "Other"
+  },
+  "combatStatsPanel": {
+    "showAll": "Show all",
+    "damage": "Damage",
+    "survival": "Survival",
+    "special": "Special effects",
+    "experience": "Training and XP"
+  },
+  "resultSummary": {
+    "team": "Party",
+    "dpsShare": "DPS share",
+    "outOfManaShort": "Out of mana",
+    "encounters": "Encounters/h",
+    "dungeons": "Dungeons/h",
+    "dps": "DPS",
+    "xp": "XP/h",
+    "deaths": "Deaths/h",
+    "profit": "Profit/h",
+    "noPrices": "Get prices first",
+    "outOfMana": "Out of mana, share of the run",
+    "levelGap": "Level gap penalty"
   }
 }

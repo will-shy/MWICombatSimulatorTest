@@ -1,0 +1,29 @@
+# Main simulator page — reference
+
+Layout rules for `index.html` / `src/main.js`.
+
+- **Combat Stats** (`src/combatStatsPanel.js`): the rows stay in `index.html` with their
+  `combatStat_*` ids and `main.js` fills them; the module moves them into four groups and hides rows
+  that say nothing about the build. Hidden: a stat at its empty value (0; threat at its base 100), the
+  accuracy/damage of a combat style used by neither the weapon nor an equipped damage ability, defensive
+  damage without gear for it. "Show all" (`localStorage` `combatStatsShowAll`) shows every row. **A new
+  stat row must also be listed in `GROUPS`**, or it stays outside the groups and is never hidden.
+- **Overall Resistance** = (armor + average of water, nature and fire resistance) / 2, as the kernel's
+  `overall_resistance`.
+- **Results summary** (`src/resultSummary.js`): the shown player's headline numbers. All per hour, while the
+  drop list and No RNG Profit below it are for the whole run. Key fragments and profit are left out when
+  there are no drops (dungeons).
+- **Party table** (`#resultTeam`, `renderTeamTable`): one row per simulated player with DPS, share of the
+  party's DPS, deaths/h and time out of mana, colored by the same limits as the tiles. The shown player is
+  highlighted; clicking a row opens that player's tab. Hidden for a solo run. Names come from the tabs.
+- **Per-monster damage** panels (done, then taken) sit in one `<details id="damageByMonster">`, closed by
+  default and hidden until there is a result. It keeps its open state across runs and player tabs.
+- **Warnings:** out of mana (orange, red from 10% of the run) and the level gap penalty get their own line;
+  deaths color their tile (orange, red from 1/h).
+- **No prices, no profit:** until prices are loaded every item counts as -1, so profit shows "—".
+  "Get prices" redraws the results on screen.
+- **Buttons:** Start Simulation is the only solid blue button outside the dialogs; the rest are
+  `btn-outline-secondary`. Start stays under the talismans, near the middle of the page: its dialog opens
+  in the middle, so a button at the top means a long mouse trip (tried and reverted).
+- **Userscripts read this page.** ICTime needs `#noRngDrops`, the `common:dropDetails` heading and the zh
+  section titles; the loadout plugin puts its party banner after the row holding `#darkModeToggle`.

@@ -352,6 +352,11 @@ class CombatUnit {
             this.combatDetails.totalFireResistance += baseFireResistance * boost.ratioBoost;
         }
 
+        // Mirrors the kernel (sim.rs overall_resistance); this copy feeds the Combat Stats panel.
+        this.combatDetails.overallResistance = (this.combatDetails.totalArmor
+            + (this.combatDetails.totalWaterResistance + this.combatDetails.totalNatureResistance
+                + this.combatDetails.totalFireResistance) / 3) / 2;
+
         let hpRegenBoosts = this.getBuffBoost("/buff_types/hp_regen");
         this.combatDetails.combatStats.hpRegenPer10 += this.combatDetails.combatStats.hpRegenPer10 * hpRegenBoosts.ratioBoost;
         this.combatDetails.combatStats.hpRegenPer10 += hpRegenBoosts.flatBoost;
