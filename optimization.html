@@ -60,13 +60,17 @@
             padding: 14px 16px;
         }
 
-        section > h2 {
+        section > h2, summary > h2 {
             font-size: 14px;
             margin: 0 0 12px;
             text-transform: uppercase;
             letter-spacing: 0.06em;
             color: var(--dim);
         }
+
+        summary { cursor: pointer; color: var(--dim); }
+        summary > h2 { display: inline; margin: 0; }
+        details[open] > summary { margin-bottom: 12px; }
 
         .grid { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
 
@@ -359,6 +363,7 @@
             </div>
             <div class="grid" style="margin-top:12px">
                 <label class="inline"><input type="checkbox" id="mooPass"> <span data-i18n-opt="labelMooPass">哞卡</span></label>
+                <label class="inline" data-i18n-opt-title="scrollsTitle"><input type="checkbox" id="useScrolls"> <span data-i18n-opt="labelScrolls">使用卷轴</span></label>
                 <label><span data-i18n-opt="labelComExp">社区经验 buff</span>
                     <input type="number" id="comExp" value="0" min="0" max="100">
                 </label>
@@ -380,16 +385,6 @@
         </section>
 
         <section>
-            <h2 data-i18n-opt="secGroup">队伍</h2>
-            <div class="grid" style="margin-bottom:12px">
-                <span class="status" id="pluginStatus"></span>
-                <button type="button" class="btn small ghost" id="reloadPlugin" data-i18n-opt="reloadPlugin">重新读取插件数据</button>
-                <a class="btn small ghost" id="pluginDownload" href="https://raw.githubusercontent.com/will-shy/MWICombatSimulatorTest/prod/plugin/import.user.js" target="_blank" rel="noopener" data-i18n-opt="pluginDownload">下载插件</a>
-            </div>
-            <div id="playerSlots"></div>
-        </section>
-
-        <section>
             <h2 data-i18n-opt="secRun">运行</h2>
             <div class="grid">
                 <label><span data-i18n-opt="labelZone">地区</span>
@@ -404,6 +399,18 @@
             </div>
             <div class="progress"><div id="progressFill"></div></div>
             <div id="progressText"></div>
+        </section>
+
+        <section>
+            <details id="groupPanel" open>
+                <summary><h2 data-i18n-opt="secGroup">队伍</h2></summary>
+                <div class="grid" style="margin-bottom:12px">
+                    <span class="status" id="pluginStatus"></span>
+                    <button type="button" class="btn small ghost" id="reloadPlugin" data-i18n-opt="reloadPlugin">重新读取插件数据</button>
+                    <a class="btn small ghost" id="pluginDownload" href="https://raw.githubusercontent.com/will-shy/MWICombatSimulatorTest/prod/plugin/import.user.js" target="_blank" rel="noopener" data-i18n-opt="pluginDownload">下载插件</a>
+                </div>
+                <div id="playerSlots"></div>
+            </details>
         </section>
 
         <section>

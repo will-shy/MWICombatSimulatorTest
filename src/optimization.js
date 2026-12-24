@@ -16,6 +16,7 @@ import shrineDetailMap from "./combatsimulator/data/shrineDetailMap.json";
 import Player from "./combatsimulator/player.js";
 import { applyLevelGapDebuff, baselineAbilitySlots, importSetToPlayerDTO } from "./combatsimulator/importSet.js";
 import { combatZones, metricsFor, zoneFragmentItems } from "./combatsimulator/zoneDrops.js";
+import { combatScrolls } from "./combatScrolls.js";
 import { kitName } from "./kitName.js";
 import { gameName, initLanguage, language, onSharedI18nReady, setLanguage, t } from "./optimizationI18n.js";
 
@@ -195,6 +196,8 @@ function saveSetup() {
             fastHours: el("fastHours").value,
             fullHours: el("fullHours").value,
             mooPass: el("mooPass").checked,
+            useScrolls: el("useScrolls").checked,
+            groupOpen: el("groupPanel").open,
             comExp: el("comExp").value,
             comDrop: el("comDrop").value,
             zoneTiers,
@@ -223,6 +226,8 @@ function loadSetup() {
     if (saved.fastHours) el("fastHours").value = saved.fastHours;
     if (saved.fullHours) el("fullHours").value = saved.fullHours;
     el("mooPass").checked = !!saved.mooPass;
+    el("useScrolls").checked = !!saved.useScrolls;
+    el("groupPanel").open = saved.groupOpen !== false;
     if (saved.comExp != null) el("comExp").value = saved.comExp;
     if (saved.comDrop != null) el("comDrop").value = saved.comDrop;
     if (saved.zoneTiers && typeof saved.zoneTiers === "object") zoneTiers = saved.zoneTiers;
@@ -646,7 +651,7 @@ function openPreview(slotIndex, candidateIndex) {
 
     const achievementCount = Object.values(dto.achievements).filter(Boolean).length;
 
-    // Gear and levels only: shrines, zone buffs and community buffs are applied by the simulator
+    // Gear and levels only: shrines, scrolls, zone buffs and community buffs are applied by the simulator
     // at run time, not here, and the note in the dialog says so.
     let stats = [];
     try {
@@ -800,6 +805,17 @@ const conditionLabels = (condition) => condition.kits
     ? condition.kits.map((kit) => kitName(kit))
     : condition.labels;
 
+// One player's finished DTO for a condition, with the combat scrolls on when the setting is ticked.
+function conditionPlayer(variant, hrid) {
+    const dto = importSetToPlayerDTO(variant.set, hrid, variant.abilities);
+    if (el("useScrolls").checked) {
+        const weapon = dto.equipment["/equipment_types/two_hand"] ?? dto.equipment["/equipment_types/main_hand"];
+        const styles = itemDetailMap[weapon?.hrid]?.equipmentDetail?.combatStats?.combatStyleHrids;
+        dto.personalBuffs = combatScrolls(styles?.[0]);
+    }
+    return dto;
+}
+
 function buildConditions(mode) {
     const variantsPerPlayer = [0, 1, 2].map(playerVariants);
     if (variantsPerPlayer.some((variants) => variants.length === 0)) {
@@ -827,7 +843,7 @@ function buildConditions(mode) {
                             details: picked.map((variant) => variant.detail ?? t("baselineDetail")),
                             isBaseline: i === 0 && j === 0 && k === 0,
                             players: applyLevelGapDebuff(picked.map((variant, index) =>
-                                importSetToPlayerDTO(variant.set, PLAYER_HRIDS[index], variant.abilities))),
+                                conditionPlayer(variant, PLAYER_HRIDS[index]))),
                         });
                     }
                 }
@@ -1392,6 +1408,8 @@ function init() {
         el(id).addEventListener("change", () => { updateConditionCount(); saveSetup(); });
     }
     el("mooPass").addEventListener("change", saveSetup);
+    el("useScrolls").addEventListener("change", saveSetup);
+    el("groupPanel").addEventListener("toggle", saveSetup);
     el("comExp").addEventListener("change", saveSetup);
     el("comDrop").addEventListener("change", saveSetup);
     // Re-ranks what has already run; the finalists of a finished run stay the ones picked then.

@@ -32,6 +32,7 @@ import { initQuickSelect } from "./quickSelect.js";
 import { initAbilityPickers } from "./abilityPicker.js";
 import { attachTalismanPicker } from "./talismanPicker.js";
 import { playerAbilities } from "./combatsimulator/playerAbilities.js";
+import { combatScrolls } from "./combatScrolls.js";
 
 import patchNote from "../patchNote.json";
 
@@ -4107,14 +4108,7 @@ function combatScrollsFor(playerNumber, simPlayer) {
     if (!document.getElementById("combatScrollsPlayer" + playerNumber)?.checked) {
         return [];
     }
-    const isMage = simPlayer.combatDetails?.combatStats?.combatStyleHrid === "/combat_styles/magic";
-    return [
-        "/items/seal_of_damage",
-        isMage ? "/items/seal_of_cast_speed" : "/items/seal_of_attack_speed",
-        "/items/seal_of_critical_rate",
-        "/items/seal_of_wisdom",
-        "/items/seal_of_combat_drop",
-    ];
+    return combatScrolls(simPlayer.combatDetails?.combatStats?.combatStyleHrid);
 }
 
 function initCombatScrollToggles() {
