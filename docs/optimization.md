@@ -21,7 +21,7 @@ every selected tier and ranks them by the selected goal.
   on every page of the sim site, but draws its loadout button and panel only on `index.html`. Don't
   narrow its `@match` to the index page, or this page loses its data.
 - **Plugin download link:** the `#pluginDownload` button next to “Reload plugin data”, the
-  “Download plugin” button beside the language switcher on the main page (built in `js/i18n.js`), and the
+  “Download plugin” button beside the language switcher on the main page (built in `js/i18nInit.js`), and the
   userscript's `@downloadURL` / `@updateURL` all point at the raw GitHub file
   `raw.githubusercontent.com/will-shy/MWICombatSimulatorTest/prod/plugin/import.user.js`. It has
   to be the raw URL, not the `github.com/.../blob/...` page: the blob page is HTML, so Tampermonkey
@@ -212,9 +212,9 @@ with no context it says so.
 
 **Language.** zh/en like the Optimization page: same `mwiOptimizationLang` choice and the same
 `optimizationI18n.js` (page strings are the `tr…` keys). Ability, zone and trigger dependency/condition/
-comparator names come from the shared `js/i18n.js` bundle through `gameName` (namespaces
+comparator names come from the shared game texts (`js/i18n.js`, see `simulator-page.md`) through `gameName` (namespaces
 `combatTriggerDependencyNames`, `combatTriggerConditionNames`, `combatTriggerComparatorNames`), so the
-HTML loads the same i18next scripts and `js/i18n.js`. The `trigger-optimization` strings are a block at
+HTML loads the same i18next scripts and `js/i18nInit.js`. The `trigger-optimization` strings are a block at
 the top of each language in `optimizationI18n.js`.
 
 **Editing.** Each player's abilities are the DTO's ability list (`dto.abilities`, empty slots and

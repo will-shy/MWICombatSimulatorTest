@@ -125,6 +125,7 @@
     "doubleDuration": "Double the duration",
     "selectAllPlayers": "Select all"
   },
+  "languageSwitchFailed": "Could not load the language. Please try again.",
   "share": {
     "button": "Share",
     "title": "Share Group",

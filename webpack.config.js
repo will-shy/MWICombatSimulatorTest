@@ -1,6 +1,7 @@
 const path = require('path');
 const { createHash } = require('crypto');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
+const I18nTextsPlugin = require('./build/i18nTextsPlugin');
 
 // Adds ?v=<content hash> to the local scripts of every page. The host caches each file separately for a
 // while, so without it a freshly deployed page can run the previous deploy's script.
@@ -56,11 +57,13 @@ module.exports = {
   },
   plugins: [
     new VersionScriptsPlugin(),
+    new I18nTextsPlugin({ root: __dirname, pages: ['index.html', 'optimization.html', 'trigger-optimization.html'] }),
     new CopyWebpackPlugin({
       patterns: [
         { from: path.resolve(__dirname, 'patchNote.json'), to: 'patchNote.json' },
         { from: path.resolve(__dirname, 'index.html'), to: 'index.html' }, // Correctly copy to dist/index.html
-        { from: path.resolve(__dirname, 'js'), to: 'js' },
+        // Not js/i18n.js: I18nTextsPlugin cuts the texts the pages use out of it.
+        { from: path.resolve(__dirname, 'js/i18nInit.js'), to: 'js/i18nInit.js' },
         { from: path.resolve(__dirname, 'locales'), to: 'locales' },
         { from: path.resolve(__dirname, 'optimization.html'), to: 'optimization.html' },
         { from: path.resolve(__dirname, 'trigger-optimization.html'), to: 'trigger-optimization.html' },

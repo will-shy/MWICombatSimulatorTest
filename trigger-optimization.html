@@ -9,7 +9,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/i18next/21.6.10/i18next.min.js" integrity="sha512-4WlJJ18bTOvB8ask0iufUvS/N3NDs2NJUKXGeK9CGoFayxUASLGsiBAvMtO+dfdp+MNzaOZLStxIwc2rZz5hSg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/i18next-browser-languagedetector/6.1.3/i18nextBrowserLanguageDetector.min.js" integrity="sha512-w/1n/omCK6/QXznOMYrp+arhVcWM87ioNqNkpWyFYhDFBgLNiwUG9Omp/YGPwy5Q/p7lktUI1eXZX3nN/TDDAA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/i18next-http-backend/1.3.2/i18nextHttpBackend.min.js" integrity="sha512-6KSl9S4uqyiqhlImZ5pcEQKCU7Mk/nyr+nJQAZe9ZY9en6cUmQKG/b3v1Db/1fOiV5zdOjjwWQ/S90p7eDLxgA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="js/i18n.js"></script>
+    <script src="js/i18nInit.js"></script>
     <style>
         /* Same palette as optimization.html so the tools read as one set. */
         :root {
@@ -56,7 +56,7 @@
         tr.base td { background: rgba(91, 155, 213, 0.08); }
         .good { color: var(--good); } .bad { color: var(--bad); }
         .plan-item { margin: 6px 0; }
-        /* js/i18n.js adds its own fixed switcher; this page has one in the header instead. */
+        /* js/i18nInit.js adds its own fixed switcher; this page has one in the header instead. */
         .language-switcher { display: none !important; }
         #langToggle { display: flex; gap: 4px; }
         #langToggle button { background: var(--panel2); color: var(--dim); border: 1px solid var(--border);

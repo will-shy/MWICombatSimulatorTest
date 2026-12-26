@@ -123,6 +123,7 @@
         "doubleDuration": "时长翻倍",
         "selectAllPlayers": "全选"
     },
+    "languageSwitchFailed": "语言加载失败，请重试。",
     "share": {
         "button": "分享",
         "title": "分享队伍",

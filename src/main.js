@@ -1599,7 +1599,7 @@ function initTalismanSection() {
         let headerText = document.createElement("b");
         let headerTextLabel = document.createElement("span");
         headerTextLabel.setAttribute("data-i18n", "talismanSlot.talisman");
-        headerTextLabel.textContent = i18next.t("talismanSlot.talisman");
+        headerTextLabel.textContent = i18next.t("talismanSlot.talisman", { defaultValue: "Talisman" });
         headerText.append(headerTextLabel, document.createTextNode(" " + (slot + 1)));
         header.append(headerText);
         slotElement.appendChild(header);
@@ -1613,7 +1613,7 @@ function initTalismanSection() {
             let modifierSelect = document.createElement("select");
             modifierSelect.className = "form-select form-select-sm";
             modifierSelect.id = "selectTalismanModifier_" + slot + "_" + line;
-            modifierSelect.add(new Option(i18next.t("characterSelectPage.slots.empty"), ""));
+            modifierSelect.add(new Option(i18next.t("characterSelectPage.slots.empty", { defaultValue: "Empty" }), ""));
             modifierSelect.options[0].setAttribute("data-i18n", "characterSelectPage.slots.empty");
             talismanCombatModifiers.forEach((modifier) => {
                 let option = new Option(getTalismanModifierName(modifier), modifier.hrid);
@@ -1718,7 +1718,7 @@ function getTalismanModifierNameKey(modifier) {
 
 function getTalismanModifierName(modifier) {
     let nameKey = getTalismanModifierNameKey(modifier);
-    return nameKey ? i18next.t(nameKey) : modifier.name;
+    return nameKey ? i18next.t(nameKey, { defaultValue: modifier.name }) : modifier.name;
 }
 
 function talismanInputHandler() {
@@ -1860,7 +1860,7 @@ function updateTalismanUI() {
 
     document.getElementById("talismanEffectiveModifierCount").textContent = i18next.t(
         "common:talisman.effectiveModifierCount",
-        { count: effectiveCount }
+        { count: effectiveCount, defaultValue: "Effective modifiers: {{count}}" }
     );
 }
 
@@ -5374,7 +5374,7 @@ async function applySharedGroupFromUrl() {
     const key = shareKeyFromUrl();
     if (!key) return;
     try {
-        const text = await loadShare(key);
+        const [text] = await Promise.all([loadShare(key), translationsReady()]);
         if (!text.trim()) {
             showToast(i18next.t("common:share.notFound"), "error");
             return;
@@ -5388,7 +5388,10 @@ async function applySharedGroupFromUrl() {
         fetchPrices();
     } catch (err) {
         console.error("Loading shared group failed:", err);
+        await translationsReady();
         showToast(i18next.t("common:share.loadFailed"), "error");
+    } finally {
+        document.getElementById("shareLoading")?.remove();
     }
 }
 
@@ -6386,24 +6389,32 @@ darkModeToggle.addEventListener('change', () => {
     localStorage.setItem('darkModeEnabled', darkModeToggle.checked);
 });
 
+function translationsReady() {
+    if (i18next.isInitialized) return Promise.resolve();
+    return new Promise((resolve) => i18next.on("initialized", () => resolve()));
+}
+
 function updateContent() {
+    // Before the translations are in, t() returns the bare key. js/i18nInit.js translates the page once they are.
+    // A key without a text (a file that failed to load) leaves the element as it is.
+    if (!i18next.isInitialized) return;
     document.querySelectorAll('[data-i18n]').forEach(function (element) {
         const key = element.getAttribute('data-i18n');
-        if (key) {
+        if (key && i18next.exists(key)) {
             element.textContent = i18next.t(key);
         }
     });
 
     document.querySelectorAll('[data-i18n-placeholder]').forEach(function (element) {
         const key = element.getAttribute('data-i18n-placeholder');
-        if (key) {
+        if (key && i18next.exists(key)) {
             element.placeholder = i18next.t(key);
         }
     });
 
     document.querySelectorAll('option[data-i18n]').forEach(function (element) {
         const key = element.getAttribute('data-i18n');
-        if (key) {
+        if (key && i18next.exists(key)) {
             element.textContent = i18next.t(key);
         }
     });

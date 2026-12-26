@@ -42,5 +42,17 @@ Layout rules for `index.html` / `src/main.js`.
   What a set leaves out is 0. They used to be remembered per character name in localStorage; that is gone.
   The ability book (levels of abilities not equipped) still is, under `characterLevelledBonuses`.
 - **Importing fewer than five players** leaves the other slots blank, not missing (`takeGroupExport`).
+- **Share link loading** (`#shareLoading`): the overlay is inline in `index.html`, with its own en/zh texts,
+  because most of the wait is downloading `bundle.js` and the translations. `applySharedGroupFromUrl` removes it,
+  whether loading worked or not; if `bundle.js` itself fails, the inline script says so.
+- **Translations arrive after the first render.** Until `i18next.isInitialized`, `t()` returns the bare key, so
+  `updateContent` does nothing before then and `js/i18nInit.js` translates the page once they are in. Await
+  `translationsReady()` before showing a translated message during page load.
+- **Texts** (all pages): `js/i18n.js` holds every text of the game in both languages and is **not served**. The
+  build (`build/i18nTextsPlugin.js`) cuts out the ones the pages use into `locales/<lng>/game.json`: it keeps
+  each text whose key starts with a string found in the sources, so write keys as literals (`"itemNames." + hrid`),
+  never with the group name in a variable. A used text in only one language fails the build. The site's own
+  texts are in `locales/<lng>/common.json`; add those to both languages by hand, since Chinese has no English
+  fallback (it would download both). `js/i18nInit.js` loads one language and fetches the other on switching.
 - **Userscripts read this page.** ICTime needs `#noRngDrops`, the `common:dropDetails` heading and the zh
   section titles; the loadout plugin puts its party banner after the row holding `#darkModeToggle`.

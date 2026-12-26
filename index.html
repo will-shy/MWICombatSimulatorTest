@@ -7,6 +7,26 @@
             min-width: 3.60rem
         }
 
+        #shareLoading {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            background-color: rgba(255, 255, 255, 0.9);
+            color: #212529;
+        }
+        #shareLoading[hidden] {
+            display: none;
+        }
+        #shareLoading.dark {
+            background-color: rgba(51, 51, 51, 0.92);
+            color: #f0f0f0;
+        }
+
         /* Key fragments and charms in the No RNG Drops list: listed first, highlighted. */
         .rare-drop-row {
             color: #9a5b00;
@@ -475,6 +495,37 @@
 </head>
 
 <body class="p-3">
+    <!-- Shown while a ?textdb= share link loads. Inline, with its own texts, because most of the wait is for
+         bundle.js and the translations. Removed by applySharedGroupFromUrl (main.js). -->
+    <div id="shareLoading" role="status" hidden>
+        <div class="spinner-border" aria-hidden="true"></div>
+        <div id="shareLoadingText"></div>
+    </div>
+    <script>
+        (function () {
+            const overlay = document.getElementById("shareLoading");
+            if (!new URLSearchParams(location.search).get("textdb")) {
+                overlay.remove();
+                return;
+            }
+            let lang = new URLSearchParams(location.search).get("lng") || navigator.language;
+            try {
+                lang = new URLSearchParams(location.search).get("lng") || localStorage.getItem("i18nextLng") || lang;
+                overlay.classList.toggle("dark", localStorage.getItem("darkModeEnabled") === "true");
+            } catch (e) { /* storage blocked: use the defaults */ }
+            const zh = /^zh/i.test(lang);
+            const text = document.getElementById("shareLoadingText");
+            text.textContent = zh ? "正在加载分享的队伍…" : "Loading shared group…";
+            overlay.hidden = false;
+            // If the page's own script can't load or run, nothing else would take the overlay away.
+            window.addEventListener("error", (event) => {
+                const source = event.target?.src || event.filename || "";
+                if (!overlay.isConnected || !source.includes("/bundle.js")) return;
+                overlay.querySelector(".spinner-border").remove();
+                text.textContent = zh ? "页面加载失败，请刷新重试。" : "The page could not be loaded. Please reload it.";
+            }, true);
+        })();
+    </script>
     <!-- Saved sims: a rail on the left that opens into a list (main.js, "Saved sims"). -->
     <aside id="savedSimsSidebar">
         <button type="button" id="buttonSavedSims" aria-controls="savedSimsPanel">
@@ -2485,7 +2536,7 @@
             </div>
         </div>
     </div>
-    <script src="js/i18n.js"></script>
+    <script src="js/i18nInit.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.2.0/js/bootstrap.bundle.min.js" integrity="sha512-9GacT4119eY3AcosfWtHMsT5JyZudrexyEVzTBWV3viP/YfB9e2pEy3N7WXL3SV6ASXpTU0vzzSxsbfsuUH4sQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js" integrity="sha512-Y51n9mtKTVBh3Jbx5pZSJNDDMyY+yGe77DGtBPzRlgsf/YLCh13kSZ3JmfHGzYFCmOndraf0sQgfM654b7dJ3w==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="bundle.js" type="module"></script>

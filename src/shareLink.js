@@ -28,9 +28,19 @@ export async function saveShare(text) {
     return result.data.key;
 }
 
-// Returns the stored text, or "" when the key holds nothing.
+// Returns the stored text, or "" when the key holds nothing. Tries twice, since one dropped request
+// would otherwise leave the page empty.
 export async function loadShare(key) {
-    const response = await fetch(`${TEXTDB_API}/${encodeURIComponent(key)}`);
+    try {
+        return await fetchShare(key);
+    } catch (err) {
+        console.warn("Loading the share failed, trying again:", err);
+        return fetchShare(key);
+    }
+}
+
+async function fetchShare(key) {
+    const response = await fetch(`${TEXTDB_API}/${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(20000) });
     if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
     }
