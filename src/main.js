@@ -5438,51 +5438,8 @@ function showTeamPage() {
     updateContent();
 }
 
-async function blobToBase64(blob) {
-    const reader = new FileReader();
-    const done = new Promise((resolve, reject) => {
-        reader.onload = resolve;
-        reader.onerror = () => reject(reader.error);
-    });
-    reader.readAsDataURL(blob);
-    await done;
-    return reader.result.split(",")[1];
-}
-
-// The team image plugin uploads the picture and answers with its link (plugin/team-image.user.js).
-async function uploadWithPlugin(blob) {
-    const id = String(Math.random());
-    const png = await blobToBase64(blob);
-    return new Promise((resolve, reject) => {
-        const finish = (settle, value) => {
-            clearTimeout(timer);
-            document.removeEventListener("mwi-image-uploaded", onAnswer);
-            settle(value);
-        };
-        const onAnswer = (event) => {
-            const answer = JSON.parse(event.detail);
-            if (answer.id !== id) return;
-            if (answer.url) finish(resolve, answer.url);
-            else finish(reject, new Error(answer.error));
-        };
-        const timer = setTimeout(() => finish(reject, new Error("no answer from the plugin")), 100000);
-        document.addEventListener("mwi-image-uploaded", onAnswer);
-        document.dispatchEvent(new CustomEvent("mwi-image-upload", { detail: JSON.stringify({ id, png }) }));
-    });
-}
-
 function initTeamPage() {
-    const linkButton = document.getElementById("buttonLinkTeamImage");
-    const linkInput = document.getElementById("teamImageLink");
-    document.getElementById("teamPageModal").addEventListener("show.bs.modal", () => {
-        showTeamPage();
-        linkButton.title = i18next.t("common:teamPage.imageLinkHint");
-        const hasPlugin = !!document.documentElement.dataset.mwiImageUpload;
-        linkButton.classList.toggle("d-none", !hasPlugin);
-        document.getElementById("teamImagePlugin").classList.toggle("d-none", hasPlugin);
-        linkInput.classList.add("d-none"); // Its link is to a picture of an earlier page.
-    });
-    linkInput.addEventListener("focus", () => linkInput.select());
+    document.getElementById("teamPageModal").addEventListener("show.bs.modal", showTeamPage);
 
     const onClick = (id, action, doneKey, failedKey) => {
         const button = document.getElementById(id);
@@ -5509,27 +5466,6 @@ function initTeamPage() {
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     }, "common:teamPage.imageSaved", "common:teamPage.imageFailed");
-
-    linkButton.addEventListener("click", async () => {
-        linkButton.disabled = true;
-        linkInput.classList.add("d-none");
-        showToast(i18next.t("common:teamPage.uploading"));
-        const link = elementToPng(document.getElementById("teamPage")).then(uploadWithPlugin);
-        const copied = Promise.resolve()
-            .then(() => navigator.clipboard.write([new ClipboardItem({ "text/plain": link.then((url) => new Blob([url], { type: "text/plain" })) })]))
-            .then(() => true, () => false);
-        try {
-            linkInput.value = await link;
-            linkInput.classList.remove("d-none");
-            // Not copied: the link is there to be copied by hand.
-            showToast(i18next.t(await copied ? "common:teamPage.linkCopied" : "common:teamPage.linkReady"), "success");
-        } catch (err) {
-            console.error("Team image upload failed:", err);
-            showToast(i18next.t("common:teamPage.linkFailed") + " " + err.message, "error");
-        } finally {
-            linkButton.disabled = false;
-        }
-    });
 }
 
 // #endregion

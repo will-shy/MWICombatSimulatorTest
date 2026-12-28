@@ -127,13 +127,6 @@
   },
   "languageSwitchFailed": "Could not load the language. Please try again.",
   "teamPage": {
-    "installPlugin": "Install the plugin for image links",
-    "imageLink": "Get Image Link",
-    "imageLinkHint": "Uploads the image to tupian.li. Anyone with the link can see it.",
-    "uploading": "Uploading the image…",
-    "linkCopied": "Image link copied.",
-    "linkReady": "Image uploaded. Copy the link next to the button.",
-    "linkFailed": "Could not upload the image:",
     "copyImage": "Copy Image",
     "downloadImage": "Download Image",
     "imageCopied": "Image copied. Paste it into a chat.",

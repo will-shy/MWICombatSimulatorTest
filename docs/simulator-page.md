@@ -55,10 +55,9 @@ Layout rules for `index.html` / `src/main.js`.
 - **Team page picture** (`src/elementImage.js`): Copy Image and Download Image draw `#teamPage` as a PNG in the
   browser. The picture is an SVG that can't load anything, so CSS and icons are copied into it; an `<img>` or a
   web font on the team page would need the same. It is written with 256 colors
-  (`src/palettePng.js`), about a third of the size of the browser's own PNG and no visible difference. The page can't upload it: image
-  hosts need a key, which a static page can't keep secret, or refuse uploads from other sites. **Get Image Link**
-  therefore shows only with the team image plugin, which does the upload (see `docs/plugin.md`);
-  without it a link to install it is there instead.
+  (`src/palettePng.js`), about a third of the size of the browser's own PNG and no visible difference. There is no
+  upload on purpose: hosts need a key or refuse other sites, and a userscript that uploaded to tupian.li timed
+  out and was removed.
 - **Older share links must keep loading**: `?textdb=<key>` (textdb.online, plain export; it stopped storing new
   texts while still answering "saved") and `#team=<data>` (the group in the link, read by `src/compactGroup.js`).
 - **Share link loading** (`#shareLoading`): the overlay is inline in `index.html`, with its own en/zh texts,
