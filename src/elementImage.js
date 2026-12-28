@@ -2,6 +2,8 @@
 // page's CSS and the icons it uses go into one SVG, which is then drawn on a canvas. That SVG can't load
 // anything from outside itself, so everything has to be in it.
 
+import { canvasToPalettePng } from "./palettePng.js";
+
 const XHTML = "http://www.w3.org/1999/xhtml";
 const SVG = "http://www.w3.org/2000/svg";
 const PADDING = 16;
@@ -108,7 +110,5 @@ export async function elementToPng(element, scale = 2) {
     canvas.width = fullWidth * scale;
     canvas.height = fullHeight * scale;
     canvas.getContext("2d").drawImage(image, 0, 0);
-    return new Promise((resolve, reject) => {
-        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("the picture is empty"))), "image/png");
-    });
+    return canvasToPalettePng(canvas);
 }
