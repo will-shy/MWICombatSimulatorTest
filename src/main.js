@@ -35,6 +35,7 @@ import { playerAbilities } from "./combatsimulator/playerAbilities.js";
 import { combatScrolls } from "./combatScrolls.js";
 import { filterCombatStats, initCombatStatsPanel } from "./combatStatsPanel.js";
 import { renderResultSummary } from "./resultSummary.js";
+import { renderTeamPage } from "./teamPage.js";
 import { deleteSim, listSims, loadSim, saveSim } from "./savedSims.js";
 
 import patchNote from "../patchNote.json";
@@ -5397,6 +5398,45 @@ async function applySharedGroupFromUrl() {
     }
 }
 
+// The parts of a setup the team page shows or that change the result, in a form that compares equal whatever
+// the order of keys. Something not done or at 0 is the same as something left out. Levels of abilities not
+// equipped, and settings kept per player, don't count.
+function comparableGroup(groupText) {
+    const group = JSON.parse(groupText);
+    const sorted = (value) => {
+        if (Array.isArray(value)) return value.map(sorted);
+        if (!value || typeof value !== "object") return value;
+        return Object.fromEntries(Object.keys(value).filter((key) => value[key]).sort().map((key) => [key, sorted(value[key])]));
+    };
+    const players = group[GROUP_PLAYERS_KEY].map((slot) => {
+        const { abilityLevels, zone, simulationTime, characterName, ...set } = JSON.parse(group[slot]);
+        return [slot, sorted(set)];
+    });
+    return JSON.stringify([group[GROUP_ZONE_KEY], Number(group[GROUP_TIER_KEY]), players]);
+}
+
+// Shows the current group. The result on screen is added only if this very setup produced it.
+function showTeamPage() {
+    savePreviousPlayer(currentPlayerTabId);
+    const groupText = groupExportText();
+    const group = JSON.parse(groupText);
+    // Nobody ticked, as on a fresh page: show the open player.
+    const slots = group[GROUP_PLAYERS_KEY].length > 0 ? group[GROUP_PLAYERS_KEY] : [Number(currentPlayerTabId)];
+    const hasResult = !!shownSimSetup && !!resultSummaryInput && !currentSimResults.isLabyrinth;
+    const current = hasResult && comparableGroup(shownSimSetup.group) === comparableGroup(groupText);
+    renderTeamPage(document.getElementById("teamPage"), {
+        zoneHrid: group[GROUP_ZONE_KEY],
+        tier: Number(group[GROUP_TIER_KEY]),
+        players: slots.map((slot) => ({ slot, name: getCharacterName(slot), set: JSON.parse(group[slot]) })),
+        result: current ? { setup: shownSimSetup, simResult: currentSimResults, encounters: resultSummaryInput.encounters } : null,
+        talismanModifierKey: getTalismanModifierNameKey,
+    });
+    const note = document.getElementById("teamPageNote");
+    note.classList.toggle("d-none", current);
+    note.setAttribute("data-i18n", hasResult ? "common:teamPage.changed" : "common:teamPage.noResult");
+    updateContent();
+}
+
 // #endregion
 
 // #region Saved sims
@@ -6443,6 +6483,7 @@ initEquipmentSetsModal();
 initErrorHandling();
 initImportExportModal();
 initShareModal();
+document.getElementById("teamPageModal").addEventListener("show.bs.modal", showTeamPage);
 initSavedSims();
 initRecoverStatsModal();
 initDamageDoneTaken();

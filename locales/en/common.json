@@ -126,6 +126,13 @@
     "selectAllPlayers": "Select all"
   },
   "languageSwitchFailed": "Could not load the language. Please try again.",
+  "teamPage": {
+    "open": "Team Page",
+    "equipment": "Equipment",
+    "total": "Total",
+    "noResult": "Run a sim to add its results here.",
+    "changed": "The setup changed since the last sim. Run it again to add the results here."
+  },
   "share": {
     "button": "Share",
     "title": "Share Group",

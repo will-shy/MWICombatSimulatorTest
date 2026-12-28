@@ -393,6 +393,60 @@
             }
         }
 
+        /* Team page (teamPage.js): as wide as its columns, so a screenshot has no empty sides. */
+        #teamPage {
+            width: fit-content;
+            max-width: 100%;
+            margin: 0 auto;
+            font-size: 0.875rem;
+        }
+        .team-players {
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(max-content, 1fr);
+            column-gap: 0.5rem;
+            overflow-x: auto;
+        }
+        .team-player {
+            display: grid;
+            grid-template-rows: subgrid;
+        }
+        .team-empty { opacity: 0.4; }
+        .team-player, .team-summary {
+            padding: 0.6rem 0.75rem;
+            border: 1px solid rgba(128, 128, 128, 0.35);
+            border-radius: 0.375rem;
+        }
+        .team-player h5, .team-summary h5 { font-weight: 700; margin-bottom: 0.4rem; }
+        .team-player h6 { font-size: 0.75rem; opacity: 0.75; margin: 0.5rem 0 0.15rem; }
+        .team-levels {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            column-gap: 1rem;
+        }
+        .team-levels > div { display: flex; justify-content: space-between; }
+        .team-line { display: flex; align-items: center; gap: 0.4rem; line-height: 1.6; white-space: nowrap; }
+        .team-line svg { width: 1.3rem; height: 1.3rem; flex: none; }
+        .team-line b { margin-left: auto; }
+        .team-summary { margin-top: 0.75rem; }
+        .team-eph { font-size: 1.1rem; }
+        .team-eph b { font-size: 1.5rem; }
+        .team-details { display: flex; flex-wrap: wrap; gap: 0.2rem 1.25rem; opacity: 0.75; margin-bottom: 0.4rem; }
+        .team-result { width: 100%; }
+        .team-result :is(th, td) {
+            padding: 0.2rem 0.5rem;
+            text-align: right;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.35);
+        }
+        .team-result :is(th, td):first-child { text-align: left; }
+        .team-result th { font-size: 0.75rem; opacity: 0.75; }
+        .team-result tfoot td { font-weight: 700; border-bottom: 0; }
+        .team-result td.warn { color: #b45309; }
+        .team-result td.bad { color: #c62828; }
+        body.dark-mode .team-result td.warn { color: #fbbf24; }
+        body.dark-mode .team-result td.bad { color: #ff8a80; }
+        body.dark-mode #teamPageModal .btn-close { filter: invert(1); }
+
         /* Results summary (resultSummary.js). */
         #resultSummaryTiles {
             display: grid;
@@ -2246,9 +2300,25 @@
                         data-i18n-placeholder="common:share.placeholder" placeholder="The share link appears here" />
                 </div>
                 <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary me-auto" id="buttonTeamPage" data-bs-toggle="modal"
+                        data-bs-target="#teamPageModal" data-i18n="common:teamPage.open">Team Page</button>
                     <button type="button" class="btn btn-primary" id="buttonCreateShareURL" data-i18n="common:share.create">Create Link</button>
                     <button type="button" class="btn btn-success" id="buttonCopyShareURL" disabled data-i18n="common:share.copy">Copy Link</button>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="common:controls.close">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Team page, for screenshots. Filled by teamPage.js. -->
+    <div class="modal" id="teamPageModal" tabindex="-1">
+        <div class="modal-dialog modal-fullscreen">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <div class="d-flex align-items-center gap-3 mb-2">
+                        <span id="teamPageNote" class="small text-secondary" role="status"></span>
+                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div id="teamPage"></div>
                 </div>
             </div>
         </div>

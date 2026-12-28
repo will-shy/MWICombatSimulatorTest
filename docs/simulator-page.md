@@ -43,9 +43,15 @@ Layout rules for `index.html` / `src/main.js`.
   The ability book (levels of abilities not equipped) still is, under `characterLevelledBonuses`.
 - **Importing fewer than five players** leaves the other slots blank, not missing (`takeGroupExport`).
 - **Share links** (`src/shareLink.js`): `?dpaste=<key>`, with the group export deflated and stored on dpaste.com
-  for 365 days. A key is used only after its text reads back. When
-  dpaste.com fails, creating the link fails with a message: **don't fall back to putting the group in the URL**,
-  such links are too long to send as a message.
+  for 365 days. A key is used only after its text reads back. When dpaste.com fails, creating the
+  link fails with a message: **don't fall back to putting the group in the URL**, such links are too long to
+  send as a message. **Never test against the real dpaste.com**: it blocks an IP address for 30 days after a
+  few automated uploads. Stub it in the page.
+- **Team page** (`src/teamPage.js`, opened from the share dialog): a full-screen view for screenshots, players left
+  to right, then zone, tier and the results. It shows the current group; results are added only when the shown
+  sim ran with exactly this group, zone and tier (`comparableGroup`), so a screenshot never mixes two setups.
+  Every player has the same rows, one per slot, so sections line up; a slot someone lacks shows "—". An
+  equipment slot nobody uses has no row.
 - **Older share links must keep loading**: `?textdb=<key>` (textdb.online, plain export; it stopped storing new
   texts while still answering "saved") and `#team=<data>` (the group in the link, read by `src/compactGroup.js`).
 - **Share link loading** (`#shareLoading`): the overlay is inline in `index.html`, with its own en/zh texts,

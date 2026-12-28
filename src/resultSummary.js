@@ -10,17 +10,17 @@ const DEATHS_PER_HOUR_BAD = 1;
 // A mana gap shorter than this share of the run is noise.
 const OUT_OF_MANA_MIN = 0.001;
 
-const whole = (value) => Math.round(value).toLocaleString();
-const decimals = (value, digits) => value.toLocaleString(undefined, { maximumFractionDigits: digits });
+export const whole = (value) => Math.round(value).toLocaleString();
+export const decimals = (value, digits) => value.toLocaleString(undefined, { maximumFractionDigits: digits });
 
-function outOfManaShare(simResult, player) {
+export function outOfManaShare(simResult, player) {
     const stat = simResult.playerRanOutOfMana?.[player] && simResult.playerRanOutOfManaTime?.[player];
     if (!stat) return 0;
     const open = stat.isOutOfMana ? simResult.simulatedTime - stat.startTimeForOutOfMana : 0;
     return (stat.totalTimeForOutOfMana + open) / simResult.simulatedTime;
 }
 
-function damageOf(simResult, player) {
+export function damageOf(simResult, player) {
     let total = 0;
     for (const abilities of Object.values(simResult.attacks?.[player] ?? {})) {
         for (const hits of Object.values(abilities)) {
@@ -32,9 +32,11 @@ function damageOf(simResult, player) {
     return total;
 }
 
-const deathsPerHour = (simResult, player) => (simResult.deaths?.[player] ?? 0) / (simResult.simulatedTime / ONE_HOUR);
-const deathLevelOf = (deaths) => deaths >= DEATHS_PER_HOUR_BAD ? "bad" : deaths > 0 ? "warn" : "";
-const manaLevelOf = (share) => share >= OUT_OF_MANA_BAD ? "bad" : share >= OUT_OF_MANA_MIN ? "warn" : "";
+export const experienceOf = (simResult, player) =>
+    Object.values(simResult.experienceGained?.[player] ?? {}).reduce((sum, value) => sum + value, 0);
+export const deathsPerHour = (simResult, player) => (simResult.deaths?.[player] ?? 0) / (simResult.simulatedTime / ONE_HOUR);
+export const deathLevelOf = (deaths) => deaths >= DEATHS_PER_HOUR_BAD ? "bad" : deaths > 0 ? "warn" : "";
+export const manaLevelOf = (share) => share >= OUT_OF_MANA_BAD ? "bad" : share >= OUT_OF_MANA_MIN ? "warn" : "";
 
 // One row per simulated player: DPS with its share of the party's, deaths/h and time out of mana.
 // Clicking a row opens that player's tab. Nothing for a solo run.
@@ -84,7 +86,7 @@ function labelled(className, i18nKey, value, level) {
 // whole run (item hrid -> amount); `profit` the expected profit of the whole run, null without prices.
 export function renderResultSummary(simResult, player, { encounters, drops, profit }) {
     const hours = simResult.simulatedTime / ONE_HOUR;
-    const xp = Object.values(simResult.experienceGained?.[player] ?? {}).reduce((sum, value) => sum + value, 0);
+    const xp = experienceOf(simResult, player);
     const deaths = deathsPerHour(simResult, player);
     const outOfMana = outOfManaShare(simResult, player);
     const levelGap = simResult.debuffOnLevelGap?.[player] ?? 0;

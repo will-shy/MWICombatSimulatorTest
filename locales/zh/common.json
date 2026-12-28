@@ -124,6 +124,13 @@
         "selectAllPlayers": "全选"
     },
     "languageSwitchFailed": "语言加载失败，请重试。",
+    "teamPage": {
+        "open": "队伍页面",
+        "equipment": "装备",
+        "total": "合计",
+        "noResult": "运行模拟后，这里会显示战斗结果。",
+        "changed": "队伍或地图在上次模拟后有改动，重新运行模拟后才会显示战斗结果。"
+    },
     "share": {
         "button": "分享",
         "title": "分享队伍",
