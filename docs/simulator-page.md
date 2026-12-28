@@ -42,13 +42,12 @@ Layout rules for `index.html` / `src/main.js`.
   What a set leaves out is 0. They used to be remembered per character name in localStorage; that is gone.
   The ability book (levels of abilities not equipped) still is, under `characterLevelledBonuses`.
 - **Importing fewer than five players** leaves the other slots blank, not missing (`takeGroupExport`).
-- **Share links** (`src/shareLink.js`): `?textdb=<key>` when textdb.online stores the group, else `#team=<data>`
-  with the group itself in the link. textdb.online can answer "saved" and store nothing, so a key is used only
-  after its text reads back. Both forms must keep loading.
-- **Compact group** (`src/compactGroup.js`, the `#team=` data) unpacks to an ordinary export, so there is one
-  import path. It leaves out blank players, unequipped abilities' levels and triggers, and unfinished
-  achievements. A player that doesn't unpack to the same set (old or foreign fields) is stored as plain JSON. New
-  set fields need no change; a new layout needs a new `VERSION`, with the old one still readable.
+- **Share links** (`src/shareLink.js`): `?dpaste=<key>`, with the group export deflated and stored on dpaste.com
+  for 365 days. A key is used only after its text reads back. When
+  dpaste.com fails, creating the link fails with a message: **don't fall back to putting the group in the URL**,
+  such links are too long to send as a message.
+- **Older share links must keep loading**: `?textdb=<key>` (textdb.online, plain export; it stopped storing new
+  texts while still answering "saved") and `#team=<data>` (the group in the link, read by `src/compactGroup.js`).
 - **Share link loading** (`#shareLoading`): the overlay is inline in `index.html`, with its own en/zh texts,
   because most of the wait is downloading `bundle.js` and the translations. `applySharedGroupFromUrl` removes it,
   whether loading worked or not; if `bundle.js` itself fails, the inline script says so.

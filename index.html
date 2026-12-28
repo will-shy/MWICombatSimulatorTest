@@ -495,7 +495,7 @@
 </head>
 
 <body class="p-3">
-    <!-- Shown while a share link (?textdb= or #team=) loads. Inline, with its own texts, because most of the wait is for
+    <!-- Shown while a share link (shareLink.js) loads. Inline, with its own texts, because most of the wait is for
          bundle.js and the translations. Removed by applySharedGroupFromUrl (main.js). -->
     <div id="shareLoading" role="status" hidden>
         <div class="spinner-border" aria-hidden="true"></div>
@@ -504,7 +504,8 @@
     <script>
         (function () {
             const overlay = document.getElementById("shareLoading");
-            if (!new URLSearchParams(location.search).get("textdb") && !location.hash.startsWith("#team=")) {
+            const params = new URLSearchParams(location.search);
+            if (!params.get("dpaste") && !params.get("textdb") && !location.hash.startsWith("#team=")) {
                 overlay.remove();
                 return;
             }
@@ -2240,10 +2241,9 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="mb-2" data-i18n="common:share.hint">Creates a link that loads the current group. Anyone with the link can see it.</p>
+                    <p class="mb-2" data-i18n="common:share.hint">Creates a link that loads the current group. Anyone with the link can see it. The link works for one year.</p>
                     <input type="text" id="shareURLText" class="form-control" readonly
                         data-i18n-placeholder="common:share.placeholder" placeholder="The share link appears here" />
-                    <div id="shareLongNote" class="small text-secondary mt-2 d-none" role="status" data-i18n="common:share.longNote">The short-link service isn't working right now, so this link contains the group itself. It is longer but never expires. Levels of abilities that aren't equipped are left out.</div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-primary" id="buttonCreateShareURL" data-i18n="common:share.create">Create Link</button>

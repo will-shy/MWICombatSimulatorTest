@@ -5339,22 +5339,18 @@ function initShareModal() {
     const urlInput = document.getElementById("shareURLText");
     const createButton = document.getElementById("buttonCreateShareURL");
     const copyButton = document.getElementById("buttonCopyShareURL");
-    const longNote = document.getElementById("shareLongNote");
 
     document.getElementById("shareModal").addEventListener("show.bs.modal", () => {
         urlInput.value = "";
         copyButton.disabled = true;
-        longNote.classList.add("d-none");
     });
 
     createButton.addEventListener("click", async () => {
         savePreviousPlayer(currentPlayerTabId);
         createButton.disabled = true;
         try {
-            const { url, long } = await createShareLink(groupExportText());
-            urlInput.value = url;
-            urlInput.scrollLeft = long ? 0 : urlInput.scrollWidth;
-            longNote.classList.toggle("d-none", !long);
+            urlInput.value = await createShareLink(groupExportText());
+            urlInput.scrollLeft = urlInput.scrollWidth;
             copyButton.disabled = false;
             showToast(i18next.t("common:share.created"), "success");
         } catch (err) {
@@ -5372,7 +5368,7 @@ function initShareModal() {
     });
 }
 
-// Opening a share link (?textdb=<key> or #team=<data>) loads that group, then fetches prices.
+// Opening a share link (see shareLink.js) loads that group, then fetches prices.
 async function applySharedGroupFromUrl() {
     if (!hasSharedGroup()) return;
     try {
