@@ -27,7 +27,7 @@ import labyrinthUpgradeDetailMap from "./combatsimulator/data/labyrinthUpgradeDe
 import shrineDetailMap from "./combatsimulator/data/shrineDetailMap.json"
 
 import { computeRecoverStats, REGEN_TICK_SECONDS } from "./recoverStats.js";
-import { saveShare, loadShare, shareUrl, shareKeyFromUrl, showToast } from "./shareLink.js";
+import { createShareLink, hasSharedGroup, loadSharedGroup, showToast } from "./shareLink.js";
 import { initQuickSelect } from "./quickSelect.js";
 import { initAbilityPickers } from "./abilityPicker.js";
 import { attachTalismanPicker } from "./talismanPicker.js";
@@ -5339,19 +5339,22 @@ function initShareModal() {
     const urlInput = document.getElementById("shareURLText");
     const createButton = document.getElementById("buttonCreateShareURL");
     const copyButton = document.getElementById("buttonCopyShareURL");
+    const longNote = document.getElementById("shareLongNote");
 
     document.getElementById("shareModal").addEventListener("show.bs.modal", () => {
         urlInput.value = "";
         copyButton.disabled = true;
+        longNote.classList.add("d-none");
     });
 
     createButton.addEventListener("click", async () => {
         savePreviousPlayer(currentPlayerTabId);
         createButton.disabled = true;
         try {
-            const key = await saveShare(groupExportText());
-            urlInput.value = shareUrl(key);
-            urlInput.scrollLeft = urlInput.scrollWidth;
+            const { url, long } = await createShareLink(groupExportText());
+            urlInput.value = url;
+            urlInput.scrollLeft = long ? 0 : urlInput.scrollWidth;
+            longNote.classList.toggle("d-none", !long);
             copyButton.disabled = false;
             showToast(i18next.t("common:share.created"), "success");
         } catch (err) {
@@ -5369,12 +5372,11 @@ function initShareModal() {
     });
 }
 
-// Opening a ?textdb=<key> link loads that group, then fetches prices.
+// Opening a share link (?textdb=<key> or #team=<data>) loads that group, then fetches prices.
 async function applySharedGroupFromUrl() {
-    const key = shareKeyFromUrl();
-    if (!key) return;
+    if (!hasSharedGroup()) return;
     try {
-        const [text] = await Promise.all([loadShare(key), translationsReady()]);
+        const [{ text, unknown }] = await Promise.all([loadSharedGroup(), translationsReady()]);
         if (!text.trim()) {
             showToast(i18next.t("common:share.notFound"), "error");
             return;
@@ -5384,7 +5386,11 @@ async function applySharedGroupFromUrl() {
         updateNextPlayer(currentPlayerTabId);
         updateState();
         updateUI();
-        showToast(i18next.t("common:share.loaded"), "success");
+        if (unknown) {
+            showToast(i18next.t("common:share.loadedPartly"), "error");
+        } else {
+            showToast(i18next.t("common:share.loaded"), "success");
+        }
         fetchPrices();
     } catch (err) {
         console.error("Loading shared group failed:", err);

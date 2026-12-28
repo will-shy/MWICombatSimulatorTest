@@ -135,9 +135,11 @@
     "copy": "Copy Link",
     "created": "Share link created.",
     "createFailed": "Could not create the share link:",
+    "longNote": "The short-link service isn't working right now, so this link contains the group itself. It is longer but never expires. Levels of abilities that aren't equipped are left out.",
     "copied": "Share link copied to clipboard.",
     "copyFailed": "Could not copy the share link.",
     "loaded": "Shared group loaded.",
+    "loadedPartly": "Shared group loaded, but parts of it don't match the current game version. Please check the group.",
     "notFound": "No group found for this share link.",
     "loadFailed": "Could not load the shared group."
   },
