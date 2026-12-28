@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         [战斗模拟器]队伍图片链接
-// @version      1.0.0
+// @version      1.0.1
 // @description  在战斗模拟器的队伍页面增加“获取图片链接”按钮：把队伍图片上传到 tupian.li 并复制链接
 // @author       willshy
 // @match        https://will-shy.github.io/MWICombatSimulatorTest/*
@@ -24,15 +24,22 @@
   const IMAGE_HOST_LINK = /^https:\/\/([\w-]+\.)*tupian\.li\//;
 
   function uploadTeamImage(png) {
-    const form = new FormData();
-    form.append("file", png, "team.png");
+    // Written out by hand and sent as binary, the way the chat plugin that uses this host does it. A FormData
+    // object has to pass through the userscript manager, and an upload sent that way timed out.
+    const boundary = "----WebKitFormBoundary" + Math.random().toString(36).slice(2);
+    const body = new Blob([
+      `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="team.png"\r\nContent-Type: image/png\r\n\r\n`,
+      png,
+      `\r\n--${boundary}--\r\n`,
+    ]);
     return new Promise((resolve, reject) => {
       GM_xmlhttpRequest({
         method: "POST",
         url: IMAGE_HOST_UPLOAD,
-        data: form,
-        headers: { Accept: "application/json" },
-        timeout: 40000,
+        data: body,
+        binary: true,
+        headers: { "Content-Type": `multipart/form-data; boundary=${boundary}`, Accept: "application/json" },
+        timeout: 90000,
         onload: (response) => {
           let result = null;
           try { result = JSON.parse(response.responseText); } catch (e) { /* an error page */ }
@@ -41,7 +48,7 @@
           else reject(new Error(result?.message || `tupian.li HTTP ${response.status}`));
         },
         onerror: () => reject(new Error("tupian.li: network error")),
-        ontimeout: () => reject(new Error("tupian.li: timeout")),
+        ontimeout: () => reject(new Error("tupian.li: no answer in 90 s")),
       });
     });
   }

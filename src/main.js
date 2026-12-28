@@ -5465,7 +5465,7 @@ async function uploadWithPlugin(blob) {
             if (answer.url) finish(resolve, answer.url);
             else finish(reject, new Error(answer.error));
         };
-        const timer = setTimeout(() => finish(reject, new Error("no answer from the plugin")), 45000);
+        const timer = setTimeout(() => finish(reject, new Error("no answer from the plugin")), 100000);
         document.addEventListener("mwi-image-uploaded", onAnswer);
         document.dispatchEvent(new CustomEvent("mwi-image-upload", { detail: JSON.stringify({ id, png }) }));
     });
