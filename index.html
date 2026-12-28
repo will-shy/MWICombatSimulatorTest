@@ -445,6 +445,7 @@
         .team-result td.bad { color: #c62828; }
         body.dark-mode .team-result td.warn { color: #fbbf24; }
         body.dark-mode .team-result td.bad { color: #ff8a80; }
+        #shareLinkText { width: 36rem; max-width: 100%; }
         body.dark-mode #teamPageModal .btn-close { filter: invert(1); }
 
         /* Results summary (resultSummary.js). */
@@ -1223,7 +1224,7 @@
                                 Import/Export
                             </button>
                             <button id="buttonShare" class="btn btn-outline-secondary btn-sm" type="button"
-                                data-bs-toggle="modal" data-bs-target="#shareModal" data-i18n="common:share.button">
+                                data-bs-toggle="modal" data-bs-target="#teamPageModal" data-i18n="common:share.button">
                                 Share
                             </button>
                             <button id="buttonRecoverStats" class="btn btn-outline-secondary btn-sm" type="button"
@@ -2287,38 +2288,21 @@
         </div>
         <!-- endregion -->
     </div>    
-    <div class="modal" id="shareModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" data-i18n="common:share.title">Share Group</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <p class="mb-2" data-i18n="common:share.hint">Creates a link that loads the current group. Anyone with the link can see it. The link works for one year.</p>
-                    <input type="text" id="shareURLText" class="form-control" readonly
-                        data-i18n-placeholder="common:share.placeholder" placeholder="The share link appears here" />
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary me-auto" id="buttonTeamPage" data-bs-toggle="modal"
-                        data-bs-target="#teamPageModal" data-i18n="common:teamPage.open">Team Page</button>
-                    <button type="button" class="btn btn-primary" id="buttonCreateShareURL" data-i18n="common:share.create">Create Link</button>
-                    <button type="button" class="btn btn-success" id="buttonCopyShareURL" disabled data-i18n="common:share.copy">Copy Link</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="common:controls.close">Close</button>
-                </div>
-            </div>
-        </div>
-    </div>
-    <!-- Team page, for screenshots. Filled by teamPage.js. -->
+    <!-- What Share opens: the team page (filled by teamPage.js), with the ways to share it on top. -->
     <div class="modal" id="teamPageModal" tabindex="-1">
         <div class="modal-dialog modal-fullscreen">
             <div class="modal-content">
                 <div class="modal-body">
-                    <div class="d-flex align-items-center gap-3 mb-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                         <span id="teamPageNote" class="small text-secondary" role="status"></span>
-                        <button type="button" class="btn btn-primary btn-sm ms-auto" id="buttonCopyTeamImage" data-i18n="common:teamPage.copyImage">Copy Image</button>
+                        <button type="button" class="btn btn-primary btn-sm ms-auto" id="buttonCopyShareLink" data-i18n="common:share.copy">Copy Link</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="buttonCopyTeamImage" data-i18n="common:teamPage.copyImage">Copy Image</button>
                         <button type="button" class="btn btn-outline-secondary btn-sm" id="buttonDownloadTeamImage" data-i18n="common:teamPage.downloadImage">Download Image</button>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div id="shareLinkRow" class="d-flex flex-wrap align-items-center justify-content-end gap-2 mb-2 d-none">
+                        <span class="small text-secondary" data-i18n="common:share.hint">The link loads this group in the simulator. Anyone with it can see the group. It works for one year.</span>
+                        <input type="text" id="shareLinkText" class="form-control form-control-sm" readonly aria-label="Share link" />
                     </div>
                     <div id="teamPage"></div>
                 </div>

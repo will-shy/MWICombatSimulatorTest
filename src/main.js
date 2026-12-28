@@ -5337,36 +5337,52 @@ function doGroupExport() {
 
 // #region Share link
 
-function initShareModal() {
-    const urlInput = document.getElementById("shareURLText");
-    const createButton = document.getElementById("buttonCreateShareURL");
-    const copyButton = document.getElementById("buttonCopyShareURL");
+// The link made last and the group it holds: another click for the same group must not store it again.
+let lastShare = { text: null, url: "" };
 
-    document.getElementById("shareModal").addEventListener("show.bs.modal", () => {
-        urlInput.value = "";
-        copyButton.disabled = true;
+async function shareLinkFor(text) {
+    if (lastShare.text !== text) {
+        lastShare = { text, url: await createShareLink(text) };
+    }
+    return lastShare.url;
+}
+
+function initShareLink() {
+    const button = document.getElementById("buttonCopyShareLink");
+    const row = document.getElementById("shareLinkRow");
+    const input = document.getElementById("shareLinkText");
+
+    document.getElementById("teamPageModal").addEventListener("show.bs.modal", () => {
+        row.classList.add("d-none"); // Its link may be to an earlier group.
+        button.title = i18next.t("common:share.hint");
     });
+    input.addEventListener("focus", () => input.select());
 
-    createButton.addEventListener("click", async () => {
-        savePreviousPlayer(currentPlayerTabId);
-        createButton.disabled = true;
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        showToast(i18next.t("common:share.creating"));
+        const link = shareLinkFor(groupExportText());
+        // The clipboard gets the promise: Safari allows writing only right at the click.
+        const copied = Promise.resolve()
+            .then(() => navigator.clipboard.write([new ClipboardItem({
+                "text/plain": link.then((url) => new Blob([url], { type: "text/plain" })),
+            })]))
+            .then(() => true, () => false);
         try {
-            urlInput.value = await createShareLink(groupExportText());
-            urlInput.scrollLeft = urlInput.scrollWidth;
-            copyButton.disabled = false;
-            showToast(i18next.t("common:share.created"), "success");
+            input.value = await link;
+            row.classList.remove("d-none");
+            if (await copied) {
+                showToast(i18next.t("common:share.copied"), "success");
+            } else {
+                input.focus(); // Selected, ready to be copied by hand.
+                showToast(i18next.t("common:share.copyFailed"), "error");
+            }
         } catch (err) {
             console.error("Share failed:", err);
             showToast(i18next.t("common:share.createFailed") + " " + err.message, "error");
         } finally {
-            createButton.disabled = false;
+            button.disabled = false;
         }
-    });
-
-    copyButton.addEventListener("click", () => {
-        navigator.clipboard.writeText(urlInput.value)
-            .then(() => showToast(i18next.t("common:share.copied"), "success"))
-            .catch(() => showToast(i18next.t("common:share.copyFailed"), "error"));
     });
 }
 
@@ -6513,7 +6529,7 @@ initSimulationControls();
 initEquipmentSetsModal();
 initErrorHandling();
 initImportExportModal();
-initShareModal();
+initShareLink();
 initTeamPage();
 initSavedSims();
 initRecoverStatsModal();

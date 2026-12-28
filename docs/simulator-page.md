@@ -47,7 +47,8 @@ Layout rules for `index.html` / `src/main.js`.
   link fails with a message: **don't fall back to putting the group in the URL**, such links are too long to
   send as a message. **Never test against the real dpaste.com**: it blocks an IP address for 30 days after a
   few automated uploads. Stub it in the page.
-- **Team page** (`src/teamPage.js`, opened from the share dialog): a full-screen view for screenshots, players left
+- **Team page** (`src/teamPage.js`): what the Share button opens, with Copy Link, Copy Image and Download Image on
+  top. The link is made only when Copy Link is clicked, once per group. A full-screen view, players left
   to right, then zone, tier and the results. It shows the current group; results are added only when the shown
   sim ran with exactly this group, zone and tier (`comparableGroup`), so a screenshot never mixes two setups.
   Every player has the same rows, one per slot, so sections line up; a slot someone lacks shows "—". An
