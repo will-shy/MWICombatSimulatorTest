@@ -76,3 +76,15 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
   `playerDataMap` itself only holds the player slots; exports without the two keys still load.
 - **Separate from slot bindings.** Load party only fills the sim's import inputs and clicks Import; it
   never reads or writes the plugin panel's slot bindings.
+
+## Team image plugin (`plugin/team-image.user.js`)
+
+A userscript of its own, so the loadout plugin needs no upload permission. Same rule: bump `@version` on every change.
+
+- The sim page draws the picture; the plugin only uploads it, with `GM_xmlhttpRequest`, to
+  `https://tupian.li/api/v1/upload` (form field `file`, no key; the link is `data.links.url`).
+- **Contract with the page** (`uploadWithPlugin` in `src/main.js`): the plugin sets
+  `<html data-mwi-image-upload="1">`, which makes the page show its button. Click: the page fires
+  `mwi-image-upload` on `document` with detail JSON `{ id, png }` (base64). The plugin answers with
+  `mwi-image-uploaded`, detail JSON `{ id, url }` or `{ id, error }`.
+- **Never run automated uploads against tupian.li.** Stub `GM_xmlhttpRequest`; hosts block addresses for that.

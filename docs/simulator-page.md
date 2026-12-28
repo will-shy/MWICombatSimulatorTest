@@ -52,6 +52,12 @@ Layout rules for `index.html` / `src/main.js`.
   sim ran with exactly this group, zone and tier (`comparableGroup`), so a screenshot never mixes two setups.
   Every player has the same rows, one per slot, so sections line up; a slot someone lacks shows "—". An
   equipment slot nobody uses has no row.
+- **Team page picture** (`src/elementImage.js`): Copy Image and Download Image draw `#teamPage` as a PNG in the
+  browser. The picture is an SVG that can't load anything, so CSS and icons are copied into it; an `<img>` or a
+  web font on the team page would need the same. The page can't upload it: image
+  hosts need a key, which a static page can't keep secret, or refuse uploads from other sites. **Get Image Link**
+  therefore shows only with the team image plugin, which does the upload (see `docs/plugin.md`);
+  without it a link to install it is there instead.
 - **Older share links must keep loading**: `?textdb=<key>` (textdb.online, plain export; it stopped storing new
   texts while still answering "saved") and `#team=<data>` (the group in the link, read by `src/compactGroup.js`).
 - **Share link loading** (`#shareLoading`): the overlay is inline in `index.html`, with its own en/zh texts,
