@@ -33,6 +33,8 @@ Layout rules for `index.html` / `src/main.js`.
   setup it was **started** with (`captureSimSetup`: group export, tab names, duration, moo pass, community
   buffs, scrolls), so later edits never mix in. Load restores both without re-running. Stored in IndexedDB
   `mwiSavedSims`, this browser only; the list reads only the summaries (zone, tier, EPH, players, time).
+  The list is grouped by planet (the zone's action category; dungeons are one group, last), planets in the
+  game's order; within a group, highest tier first, then newest first.
   The list is a collapsible sidebar on the left (`#savedSimsSidebar`), not a dialog; open or closed is kept in
   localStorage `savedSimsOpen`, and the sim on screen is outlined. Below 1200px it covers the page and starts closed.
   Dungeons show clears/h in place of EPH. Labyrinth and all-zones runs can't be saved. A new sim setting

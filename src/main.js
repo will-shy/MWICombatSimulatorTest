@@ -5599,6 +5599,22 @@ async function loadSavedSim(id) {
     }
 }
 
+// Planets in the game's order, dungeons as one group after them. Within a group: highest tier first, then
+// newest first.
+function groupSimsByPlanet(sims) {
+    const zoneIndex = (sim) => actionDetailMap[sim.zoneHrid]?.sortIndex ?? Number.MAX_SAFE_INTEGER;
+    const groups = new Map();
+    for (const sim of [...sims].sort((a, b) => zoneIndex(a) - zoneIndex(b))) {
+        const planet = actionDetailMap[sim.zoneHrid]?.category ?? "";
+        if (!groups.has(planet)) groups.set(planet, []);
+        groups.get(planet).push(sim);
+    }
+    for (const group of groups.values()) {
+        group.sort((a, b) => b.difficultyTier - a.difficultyTier || b.savedAt - a.savedAt);
+    }
+    return groups;
+}
+
 async function renderSavedSims() {
     let sims = [];
     try {
@@ -5609,7 +5625,7 @@ async function renderSavedSims() {
     }
     document.getElementById("savedSimsEmpty").classList.toggle("d-none", sims.length > 0);
 
-    document.getElementById("savedSimsList").replaceChildren(...sims.map((sim) => {
+    const simCard = (sim) => {
         const item = createElement("div", "saved-sim" + (sim.id === shownSimId ? " shown" : ""));
         const line = (className, ...parts) => {
             const div = createElement("div", className);
@@ -5639,6 +5655,14 @@ async function renderSavedSims() {
             button("btn-outline-secondary", "common:savedSims.load", () => loadSavedSim(sim.id)),
             button("btn-outline-danger", "common:savedSims.delete", () => deleteSavedSim(sim.id)));
         return item;
+    };
+
+    document.getElementById("savedSimsList").replaceChildren(...[...groupSimsByPlanet(sims)].map(([planet, planetSims]) => {
+        const section = createElement("section", "saved-sim-planet");
+        const heading = createElement("h6", "saved-sim-planet-name");
+        if (planet) heading.setAttribute("data-i18n", "actionCategoryNames." + planet);
+        section.append(heading, ...planetSims.map(simCard));
+        return section;
     }));
     updateContent();
 }
