@@ -20,7 +20,7 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
     character store (`mwi_combat_loadouts_v1`, the same list the plugin panel shows: every character this
     browser has read), the loadout with their slot's `characterLoadoutID`. While you are in a party, your
     game tab re-reads your character (`readAndSaveCurrentPageConfig`) whenever your slot's loadout, or that
-    loadout object in game state, changes. No party loadout selected: a hint, no Copy.
+    loadout object in game state, or your talismans (`characterTalismanMap`), change. No party loadout selected: a hint, no Copy.
 - **Reads go through the game, in the background.** The plugin calls the game's own handlers on its main
   component (found by walking the React fiber up from `GamePage` to the node with `handleViewLoadout`):
   `handleViewLoadout(id, "party")` and `handleViewProfile(name)`. The reply lands in that component's
@@ -31,13 +31,17 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
 - **What comes from where:**
   - `loadout_shared` (context `party` = the loadout the member has selected for group combat): gear,
     abilities with their levels (`equippedAbilities[].level`, `slotNumber` 1 = special slot),
-    food/drinks (`combatConsumables`, split by item name: coffee/tea = drink), triggers.
+    food/drinks (`combatConsumables`, split by item name: coffee/tea = drink), triggers, talismans
+    (`slottedTalismans`).
   - `profile_shared`: only the 7 combat levels, house rooms, combat shrines (`guildBuffLevelMap`
     `*_combat`) and achievements. Never its gear, abilities, consumables or triggers: those are what
     the member wears right now, often a skilling set.
   - A teammate's import always carries `guildShrine` and `abilityLevels` (the equipped ones), so
     `convertLoadoutToImportFormat` never fills them from your own page.
   - Only the 5 equipped abilities' levels are known for a teammate.
+- **Talismans:** your own loadout holds only ids (`talismanIdMap`, slot → id); the modifiers are in
+  `state.characterTalismanMap`. The slot comes from the loadout, not from the talisman's own `slotIndex`, which is
+  where it is worn right now. Only combat talismans are exported.
 - **Cache** (GM storage, shared by both sites): `mwi_party_shared_v1` = `{ [characterId]: { name,
   loadout: { data, at, slotLoadoutId }, profile: { data, at } } }`,
   stored already parsed. A profile the user opens anywhere in the game is cached too. A loadout is only

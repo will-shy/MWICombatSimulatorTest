@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         [战斗模拟器]配装导入
-// @version      1.8.12
+// @version      1.8.13
 // @description  配装导入模拟器
 // @author       AstroV GPT DiamondMoo willshy
 // @match        https://www.milkywayidle.com/*
@@ -505,6 +505,28 @@ function parseEquipmentFromWearableMap(map) {
   return out;
 }
 
+// 符石：模拟器要的是 [{ talismanTypeHrid, slotIndex, modifiers: [{ hrid, grade }] }]，生活符石不要。
+function toSlottedTalismans(list) {
+  return (list || [])
+    .filter(x => x && x.talismanTypeHrid === "/talisman_types/combat" && Number(x.slotIndex) > 0)
+    .map(x => ({
+      talismanTypeHrid: x.talismanTypeHrid,
+      slotIndex: Number(x.slotIndex),
+      modifiers: (x.modifiers || []).filter(m => m?.hrid).map(m => ({ hrid: m.hrid, grade: Number(m.grade) || 1 }))
+    }))
+    .sort((a, b) => a.slotIndex - b.slotIndex);
+}
+
+// 配装里只存每个槽位的符石 id（talismanIdMap），词条在角色的 characterTalismanMap 里。
+// 符石自己的 slotIndex 是现在身上的槽位，和配装里的可能不同，以配装为准。
+function parseTalismansFromLoadout(idMap, talismanMap) {
+  const owned = typeof talismanMap?.values === "function" ? Array.from(talismanMap.values()) : Object.values(talismanMap || {});
+  const byId = new Map(owned.filter(Boolean).map(x => [String(x.id), x]));
+  return toSlottedTalismans(Object.entries(idMap || {})
+    .filter(([, id]) => byId.has(String(id)))
+    .map(([slot, id]) => ({ ...byId.get(String(id)), slotIndex: Number(slot) })));
+}
+
 function parseFoodAndDrinks(loadout) {
   const foods = (loadout.foodItemHrids || []).filter(Boolean);
   const drinks = (loadout.drinkItemHrids || []).filter(Boolean);
@@ -587,9 +609,11 @@ function convertStateToLoadoutJson(state, characterID, loadout) {
   const achievements = parseAchievement(state.characterAchievementMap || {});
   const guildShrine = parseCharacterGuildBuffDict(state.characterGuildBuffDict);
   const abilityLevels = parseAllAbilityLevels(state.characterAbilityMap);
+  const slottedTalismans = parseTalismansFromLoadout(loadout.talismanIdMap, state.characterTalismanMap);
 
   return {
     player: { ...combatLevels, equipment },
+    slottedTalismans,
     food,
     drinks,
     abilities,
@@ -1056,6 +1080,7 @@ function parseSharedLoadout(lo) {
   const slots3 = list => Array.from({ length: 3 }, (_, i) => ({ itemHrid: list[i] || "" }));
   return {
     equipment,
+    slottedTalismans: toSlottedTalismans(lo.slottedTalismans),
     abilities,
     abilityLevels,
     food: { "/action_types/combat": slots3(foods) },
@@ -1089,6 +1114,7 @@ function buildPartyMemberImport(charId) {
   if (!lo || !pr) return null;
   return {
     player: { ...pr.levels, equipment: lo.equipment },
+    slottedTalismans: lo.slottedTalismans || [],
     food: lo.food,
     drinks: lo.drinks,
     abilities: lo.abilities,
@@ -1342,13 +1368,14 @@ function decoratePartyCards(slotsAll, selfId, all) {
 }
 
 // 自己在队伍里时，保持插件的角色存储（面板里那份）是新的：队伍位选的配装变了、或者
-// 那套配装在游戏里被改过（对象换了），就重新读一遍当前角色。
-let partyOwnSource = null;
+// 那套配装在游戏里被改过（对象换了）、或者符石被洗练升级过，就重新读一遍当前角色。
+let partyOwnSource = null, partyOwnTalismans = null;
 async function refreshOwnCharacterForParty(st, selfMember) {
   const lid = selfMember?.characterLoadoutID;
   const l = lid ? st.characterLoadoutDict?.[lid] : null;
-  if (!l || partyOwnSource === l) return;
+  if (!l || (partyOwnSource === l && partyOwnTalismans === st.characterTalismanMap)) return;
   partyOwnSource = l;
+  partyOwnTalismans = st.characterTalismanMap;
   await readAndSaveCurrentPageConfig();
 }
 
