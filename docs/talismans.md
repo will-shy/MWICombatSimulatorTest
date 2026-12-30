@@ -61,3 +61,4 @@ They exist only on talismans; only the highest grade counts (see above). Values 
 - Combat Stats rows: Finisher, the six specials, Talisman Power, Talisman Slots.
 - Damage breakdowns and logs label the `overkill` line (`combatStats.overkill`).
 - `slottedTalismans` travels in equipment sets, solo/group export and import, and share links.
+  The loadout plugin fills it from the game, for your own and teammates' loadouts (`docs/plugin.md`).
