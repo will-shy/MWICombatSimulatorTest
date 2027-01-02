@@ -38,6 +38,7 @@ Layout rules for `index.html` / `src/main.js`.
   deaths color their tile (orange, red from 1/h).
 - **No prices, no profit:** until prices are loaded every item counts as -1, so profit shows "—".
   "Get prices" redraws the results on screen.
+- **Patch notes** (`patchNote.json`, Chinese only, newest date first): add an entry with every release users can see.
 - **Button places:** each button sits by what it acts on. Top bar after the player tabs: Import/Export, Equipment
   Sets, Share. Top right corner: patch notes, dark mode, language, plugin (least used furthest from the corner). Under the skill levels: Level Plan. Top of Combat Stats: Recovery Stats (the
   shown player). Results header: All Zones Data, Wipe Events (dungeon results
