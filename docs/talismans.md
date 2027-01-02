@@ -54,10 +54,11 @@ They exist only on talismans; only the highest grade counts (see above). Values 
 ## UI
 
 - Belt slot between Back and Charm; every equipment slot list in `main.js` and `importSet.js` includes it.
-- Talismans accordion (`#collapseTalismans`, built by `initTalismanSection`): 3 talismans x 4 lines,
-  modifier + grade (G1-G6) + value. Talismans past the belt's slot count are disabled; a modifier already on
-  the same talisman is greyed out; a losing special modifier shows "only the highest counts". The value
-  shown is the base grade value (without talisman power).
+- Talismans section (`#talismanSlotsContainer`, built by `initTalismanSection`), above Combat Stats in the third
+  column: 3 foldable talismans (the first open) x 4 lines. Modifier and grade (G1-G6) share one row, with the value
+  inside the modifier's box. The value, and a special modifier's effect text under the row, include the belt's
+  talisman power. Talismans past the belt's slot count are disabled and marked locked; a modifier already on the
+  same talisman is greyed out; a losing special modifier shows "only the highest counts".
 - Combat Stats rows: Finisher, the six specials, Talisman Power, Talisman Slots.
 - Damage breakdowns and logs label the `overkill` line (`combatStats.overkill`).
 - `slottedTalismans` travels in equipment sets, solo/group export and import, and share links.

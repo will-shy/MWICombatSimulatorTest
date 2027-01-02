@@ -1,23 +1,16 @@
 {
   "talisman": {
     "effectiveModifierCount": "Effective modifiers: {{count}}",
+    "beltInfo": "{{slots}} slots · Power +{{power}}%",
+    "locked": "Locked",
     "specialModifierOnlyHighest": "Only the highest grade of the same special modifier takes effect",
     "specialGroup": "Special",
     "normalGroup": "Normal"
   },
   "title": "MWI Combat Simulator",
-  "priceSettings": {
-    "title": "Price Settings",
-    "consumablePrices": "Consumable Prices",
-    "dropPrices": "Drop Prices"
-  },
-  "equipment": {
-    "presets": "Presets"
-  },
   "player": "Player",
   "trigger": "Trigger",
   "getPrices": "Get Prices",
-  "editPrices": "Edit Prices",
   "patchNotes": "Patch Notes",
   "calcEPHProfit": "Calc EPH Profit",
   "controls": {
@@ -41,12 +34,9 @@
     "name": "Name",
     "goGroupBattle": "⚔ Group Battle Simulator →"
   },
-  "amount": "Amount",
   "total": "Total",
-  "profit": "Profit",
   "noRNGProfit": "No RNG Profit",
   "expense": "Expense",
-  "revenue": "Revenue",
   "noRNGRevenue": "No RNG Revenue",
   "dropTotal": "Drops (Total)",
   "noRNGDrops": "No RNG Drops",
@@ -264,11 +254,14 @@
     "outOfManaShort": "Out of mana",
     "encounters": "Encounters/h",
     "dungeons": "Dungeons/h",
+    "runTime": "Avg run time (min)",
+    "dungeonRuns": "Completed / Failed",
     "dps": "DPS",
     "xp": "XP/h",
     "deaths": "Deaths/h",
     "profit": "Profit/h",
-    "noPrices": "Get prices first",
+    "sellAsk": "Ask",
+    "sellBid": "Bid",
     "outOfMana": "Out of mana, share of the run",
     "levelGap": "Level gap penalty"
   },

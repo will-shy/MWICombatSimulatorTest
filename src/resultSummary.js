@@ -82,9 +82,51 @@ function labelled(className, i18nKey, value, level) {
     return box;
 }
 
-// `encounters` is { labelKey, value } as the Kills section shows it; `drops` the expected drops of the
+// Dungeon runs completed and failed, and the hours they took: the label's text goes on with the hours.
+export function dungeonRuns(simResult) {
+    return {
+        labelKey: "common:resultSummary.dungeonRuns",
+        value: `${whole(simResult.dungeonsCompleted ?? 0)} / ${whole(simResult.dungeonsFailed ?? 0)}`,
+        hours: `(${decimals(simResult.simulatedTime / ONE_HOUR, 1)}h)`,
+    };
+}
+
+function smallButton(i18nKey, className, onClick) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-sm " + className;
+    button.setAttribute("data-i18n", i18nKey);
+    button.addEventListener("click", onClick);
+    return button;
+}
+
+// Under the profit: the button that loads the prices, then a switch for the price drops sell at.
+function profitControls(hasPrices, { dropPriceSide, onGetPrices, onDropPriceSide }) {
+    const controls = document.createElement("div");
+    controls.className = "profit-controls";
+    if (!hasPrices) {
+        controls.append(smallButton("common:getPrices", "btn-outline-secondary", async ({ currentTarget: button }) => {
+            button.disabled = true;
+            await onGetPrices();
+            // Still on screen only if loading failed.
+            button.disabled = false;
+        }));
+        return controls;
+    }
+    for (const [side, key] of [["ask", "common:resultSummary.sellAsk"], ["bid", "common:resultSummary.sellBid"]]) {
+        const active = dropPriceSide === side;
+        const button = smallButton(key, active ? "btn-secondary" : "btn-outline-secondary", () => {
+            if (!active) onDropPriceSide(side);
+        });
+        button.setAttribute("aria-pressed", active);
+        controls.append(button);
+    }
+    return controls;
+}
+
+// `encounters` is { labelKey, value }, encounters per hour or a dungeon's average run time; `drops` the expected drops of the
 // whole run (item hrid -> amount); `profit` the expected profit of the whole run, null without prices.
-export function renderResultSummary(simResult, player, { encounters, drops, profit }) {
+export function renderResultSummary(simResult, player, { encounters, drops, profit, ...priceControls }) {
     const hours = simResult.simulatedTime / ONE_HOUR;
     const xp = experienceOf(simResult, player);
     const deaths = deathsPerHour(simResult, player);
@@ -97,6 +139,18 @@ export function renderResultSummary(simResult, player, { encounters, drops, prof
         labelled("summary-tile", "common:resultSummary.xp", whole(xp / hours)),
         labelled("summary-tile", "common:resultSummary.deaths", decimals(deaths, 2), deathLevelOf(deaths)),
     ];
+    if (simResult.isDungeon) {
+        const runs = dungeonRuns(simResult);
+        const tile = labelled("summary-tile", runs.labelKey, runs.value);
+        // Beside the translated text, not in it: translating replaces an element's content.
+        const label = document.createElement("span");
+        label.className = "summary-label";
+        const text = tile.firstElementChild;
+        text.className = "";
+        text.replaceWith(label);
+        label.append(text, " " + runs.hours);
+        tiles.splice(1, 0, tile);
+    }
     for (const [hrid, amount] of drops) {
         if (hrid.endsWith("_key_fragment")) {
             tiles.push(labelled("summary-tile", "itemNames." + hrid, decimals(amount / hours, 3) + "/h"));
@@ -106,12 +160,7 @@ export function renderResultSummary(simResult, player, { encounters, drops, prof
         const tile = labelled("summary-tile", "common:resultSummary.profit", profit === null ? "—" : whole(profit / hours),
             profit < 0 ? "bad" : "");
         tile.id = "summaryProfit";
-        if (profit === null) {
-            const hint = document.createElement("span");
-            hint.className = "summary-label";
-            hint.setAttribute("data-i18n", "common:resultSummary.noPrices");
-            tile.append(hint);
-        }
+        tile.append(profitControls(profit !== null, priceControls));
         tiles.push(tile);
     }
 

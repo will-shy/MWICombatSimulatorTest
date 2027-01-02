@@ -7,7 +7,7 @@ import actionDetailMap from "./combatsimulator/data/actionDetailMap.json";
 import itemDetailMap from "./combatsimulator/data/itemDetailMap.json";
 import talismanModifierDetailMap from "./combatsimulator/data/talismanModifierDetailMap.json";
 import {
-    damageOf, deathLevelOf, deathsPerHour, decimals, experienceOf, manaLevelOf, outOfManaShare, whole,
+    damageOf, deathLevelOf, deathsPerHour, decimals, dungeonRuns, experienceOf, manaLevelOf, outOfManaShare, whole,
 } from "./resultSummary.js";
 
 const ONE_SECOND = 1e9;
@@ -192,8 +192,14 @@ export function renderTeamPage(container, { zoneHrid, tier, players, result, tal
     const summary = element("div", "team-summary", element("h5", "",
         translated("actionNames." + zoneHrid, actionDetailMap[zoneHrid]?.name ?? zoneHrid), " T" + tier));
     if (result) {
+        const headline = element("div", "team-eph",
+            element("span", "", element("b", "", result.encounters.value), " ", translated(result.encounters.labelKey)));
+        if (result.simResult.isDungeon) {
+            const runs = dungeonRuns(result.simResult);
+            headline.append(element("span", "", element("b", "", runs.value), " ", translated(runs.labelKey), " " + runs.hours));
+        }
         summary.append(
-            element("div", "team-eph", element("b", "", result.encounters.value), " ", translated(result.encounters.labelKey)),
+            headline,
             runDetails(result, players), resultTable(players, result.simResult));
     }
     container.replaceChildren(

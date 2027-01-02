@@ -61,6 +61,37 @@
         .talisman-picker .dropdown-menu.ability-picker-menu {
             min-width: 12rem;
         }
+        .talisman-slot { margin-top: 0.25rem; }
+        .fold-box {
+            padding: 0.25rem 0.35rem;
+            border: 1px solid rgba(128, 128, 128, 0.35);
+            border-radius: 0.375rem;
+        }
+        .fold-box summary { font-size: 0.875rem; font-weight: 600; }
+        /* No arrows on these boxes: the column is narrow and the names need the room. */
+        .talisman-line { display: flex; gap: 0.25rem; margin-top: 0.25rem; }
+        .talisman-modifier { position: relative; flex: 1; min-width: 0; }
+        .talisman-modifier .ability-picker-toggle {
+            padding: 0.25rem 3.5rem 0.25rem 0.4rem;
+            background-image: none;
+        }
+        .talisman-value {
+            position: absolute;
+            top: 50%;
+            right: 0.4rem;
+            transform: translateY(-50%);
+            font-size: 0.8rem;
+            pointer-events: none;
+        }
+        .form-select.talisman-grade {
+            flex: none;
+            width: 2.2rem;
+            padding: 0.25rem 0;
+            background-image: none;
+            text-align: center;
+            text-align-last: center;
+        }
+        .talisman-note { font-size: 0.75rem; }
         /* A select showing a special modifier keeps its other options in the normal color. */
         select.form-select.talisman-special option:not(.talisman-special) {
             color: #212529;
@@ -277,13 +308,26 @@
             flex-wrap: wrap;
             align-items: center;
             gap: 0.5rem;
-            margin-top: 1rem;
+            /* Pulled up into the room #abilitiesColumn keeps free. It stays outside that column: a sticky
+               element can't leave its parent, and this one must be in reach from the top of the page too. */
+            min-height: 3.5rem;
+            margin-top: -4.5rem;
             padding: 0.5rem;
             background-color: #fff;
             border: 1px solid #dee2e6;
             border-radius: 0.375rem;
             box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.15);
         }
+        #abilitiesColumn { padding-bottom: 4rem; }
+        @media (min-width: 768px) {
+            /* As wide as the abilities column: 7 of 12, without the gutters. */
+            #simControls {
+                width: calc((100% + 1.5rem) * 7 / 12 - 1.5rem);
+                margin-left: auto;
+            }
+        }
+        /* During a run Stop takes Start's place; both don't fit on one line. main.js shows Stop with display: block. */
+        #simControls:has(#buttonStopSimulation[style*="block"]) #buttonSimulationSetup { display: none; }
         #simControls .progress {
             flex: 1 1 5rem;
         }
@@ -551,7 +595,7 @@
         .team-line svg { width: 1.3rem; height: 1.3rem; flex: none; }
         .team-line b { margin-left: auto; }
         .team-summary { margin-top: 0.75rem; }
-        .team-eph { font-size: 1.1rem; }
+        .team-eph { display: flex; flex-wrap: wrap; column-gap: 1.5rem; font-size: 1.1rem; }
         .team-eph b { font-size: 1.5rem; }
         .team-details { display: flex; flex-wrap: wrap; gap: 0.2rem 1.25rem; opacity: 0.75; margin-bottom: 0.4rem; }
         .team-result { width: 100%; }
@@ -596,6 +640,8 @@
             font-weight: 700;
             line-height: 1.3;
         }
+        .profit-controls { display: flex; gap: 0.25rem; margin-top: 0.15rem; }
+        .profit-controls .btn { padding: 0 0.4rem; font-size: 0.75rem; }
         .summary-warning {
             display: flex;
             justify-content: space-between;
@@ -851,37 +897,6 @@
                             </button>
                         </div>
                         <!-- #endregion -->
-                        <div class="row">
-                            <b data-i18n="common:priceSettings.title">Price Settings</b>
-                        </div>
-                        <div class="row">
-                            <label for="selectPrices_consumables" class="col-md-12 col-form-label" data-i18n="common:priceSettings.consumablePrices">Consumable
-                                Prices</label>
-                            <div class="col-md-12 mb-2">
-                                <select id="selectPrices_consumables" class="form-select">
-                                    <option default value="ask" data-i18n="marketplacePanel.bestAskPrice">Ask (SO)</option>
-                                    <option value="bid" data-i18n="marketplacePanel.bestBidPrice">Bid (BO)</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <label for="selectPrices_drops" class="col-md-12 col-form-label" data-i18n="common:priceSettings.dropPrices">Drop Prices</label>
-                            <div class="col-md-12">
-                                <select id="selectPrices_drops" class="form-select">
-                                    <option default value="bid" data-i18n="marketplacePanel.bestBidPrice">Bid (BO)</option>
-                                    <option value="ask" data-i18n="marketplacePanel.bestAskPrice">Ask (SO)</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="d-grid gap-1 mt-2">
-                            <button id="buttonGetPrices" class="btn btn-outline-secondary btn-sm" type="button" data-i18n="common:getPrices">
-                                Get Prices
-                            </button>
-                            <button id="buttonEditPrices" class="btn btn-outline-secondary btn-sm" type="button"
-                                data-bs-toggle="modal" data-bs-target="#editPricesModal" data-i18n="common:editPrices">
-                                Edit Prices
-                            </button>
-                        </div>
                     </div>
                     <div class="col-md-8">
                         <!-- #region Equipment -->
@@ -1058,37 +1073,6 @@
                                     value="0" min="0" max="20" required />
                             </div>
                         </div>
-                        <div class="row mb-2">
-                            <label for="selectEquipment_set" class="col-md-2 col-form-label">Presets</label>
-                            <div class="col-md-6">
-                                <select id="selectEquipment_set" class="form-select">
-                                    <option value="">None</option>
-                                    <optgroup label="MELEE">
-                                        <option value="Cheese">Cheese</option>
-                                        <option value="Verdant">Verdant</option>
-                                        <option value="Azure">Azure</option>
-                                        <option value="Burble">Burble</option>
-                                        <option value="Crimson">Crimson</option>
-                                        <option value="Rainbow">Rainbow</option>
-                                        <option value="Holy">Holy</option>
-                                    </optgroup>
-                                    <optgroup label="MAGIC">
-                                        <option value="Cotton">Cotton</option>
-                                        <option value="Linen">Linen</option>
-                                        <option value="Bamboo">Bamboo</option>
-                                        <option value="Silk">Silk</option>
-                                        <option value="Radiant">Radiant</option>
-                                    </optgroup>
-                                    <optgroup label="RANGED">
-                                        <option value="Rough">Rough</option>
-                                        <option value="Reptile">Reptile</option>
-                                        <option value="Gobo">Gobo</option>
-                                        <option value="Beast">Beast</option>
-                                        <option value="Umbral">Umbral</option>
-                                    </optgroup>
-                                </select>
-                            </div>
-                        </div>
                         <!-- #endregion -->
                     </div>
                 </div>
@@ -1189,7 +1173,7 @@
                         </div>
                         <!-- #endregion -->
                     </div>
-                    <div class="col-md-7">
+                    <div class="col-md-7" id="abilitiesColumn">
                         <!-- #region Abilities -->
                         <div class="row mb-3 ability-row">
                             <div class="col-md-6">
@@ -1314,27 +1298,6 @@
                             </div>
                         </div>
                         <!-- #endregion-->
-                        <!-- #region Talismans -->
-                        <div class="row mb-2">
-                            <div class="col-12">
-                                <div class="accordion">
-                                    <div class="accordion-item">
-                                        <h2 class="accordion-header">
-                                            <button id="buttonTalismansAccordion" class="accordion-button collapsed"
-                                                type="button" data-bs-toggle="collapse"
-                                                data-bs-target="#collapseTalismans" style="padding: 0.5em">
-                                                <b data-i18n="characterManagement.talismans">Talismans</b>
-                                                <span id="talismanEffectiveModifierCount" class="ms-2 text-secondary small"></span>
-                                            </button>
-                                        </h2>
-                                        <div id="collapseTalismans" class="accordion-collapse collapse">
-                                            <div class="accordion-body p-2" id="talismanSlotsContainer"></div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <!-- #endregion-->
                         <!-- The dark mode checkbox is hidden; the button at the top right switches it. It has a row of its own
                              because the loadout plugin puts its party banner after the row that holds it. -->
                         <div class="d-flex">
@@ -1358,6 +1321,14 @@
                 <!-- #endregion -->
             </div>
             <div class="col-md-2">
+                <!-- #region Talismans -->
+                <section class="mb-3">
+                    <b data-i18n="characterManagement.talismans">Talismans</b>
+                    <div class="opacity-75 small"><span id="talismanBeltInfo"></span> · <span id="talismanEffectiveModifierCount"></span></div>
+                    <!-- Filled by initTalismanSection. -->
+                    <div id="talismanSlotsContainer"></div>
+                </section>
+                <!-- #endregion-->
                 <!-- #region Combat stats -->
                 <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
                     <b data-i18n="equipmentPanel.combatStats">Combat Stats</b>
@@ -2418,72 +2389,6 @@
                 <div class="modal-body">
                     <div class="container-fluid">
                         <div class="row" id="patchNotes">
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="common:controls.close">Close</button>
-                </div>
-            </div>
-        </div>
-        <!-- #endregion -->
-    </div>
-    <div class="modal" id="editPricesModal" tabindex="-1">
-        <!-- #region Prices Modal -->
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" data-i18n="common:editPrices">Edit Prices</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="container-fluid">
-                        <div class="row">
-                            <div class="col-12 mb-4">
-                                <h3><span data-i18n="common:profit">Profit</span>: <span id="profitSpan"></span></h3>
-                            </div>
-                            <div class="col-12 mb-4">
-                                <h3><span data-i18n="common:noRNGProfit">No RNG Profit</span>: <span id="noRngProfitSpan"></span></h3>
-                            </div>
-                            <div class="col-12 mb-4">
-                                <h3><span data-i18n="common:expense">Expenses</span>: <span id="expensesSpan"></span></h3>
-                                <table class="table table-bordered table-striped profit-table" id="expensesTable">
-                                    <tbody>
-                                        <tr>
-                                            <th data-i18n="marketplacePanel.item">Item</th>
-                                            <th data-i18n="marketplacePanel.price">Price</th>
-                                            <th data-i18n="common:amount">Amount</th>
-                                            <th data-i18n="common:total">Total</th>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div class="col-12 mb-4">
-                                <h3><span data-i18n="common:revenue">Revenue</span>: <span id="revenueSpan"></span></h3>
-                                <table class="table table-bordered table-striped profit-table" id="revenueTable">
-                                    <tbody>
-                                        <tr>
-                                            <th data-i18n="marketplacePanel.item">Item</th>
-                                            <th data-i18n="marketplacePanel.price">Price</th>
-                                            <th data-i18n="common:amount">Amount</th>
-                                            <th data-i18n="common:total">Total</th>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div class="col-12 mb-4">
-                                <h3><span data-i18n="common:noRNGRevenue">No RNG Revenue</span>: <span id="noRngRevenueSpan"></span></h3>
-                                <table class="table table-bordered table-striped profit-table" id="noRngRevenueTable">
-                                    <tbody>
-                                        <tr>
-                                            <th data-i18n="marketplacePanel.item">Item</th>
-                                            <th data-i18n="marketplacePanel.price">Price</th>
-                                            <th data-i18n="common:amount">Amount</th>
-                                            <th data-i18n="common:total">Total</th>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
                         </div>
                     </div>
                 </div>

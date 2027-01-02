@@ -79,10 +79,8 @@ let playerDataMap = {
 };
 // Every slot blank, as the page starts.
 const BLANK_PLAYER_DATA = { ...playerDataMap };
-window.revenue = 0;
 window.noRngRevenue = 0;
 window.expenses = 0;
-window.profit = 0;
 window.noRngProfit = 0;
 
 // #region Progress bar
@@ -197,8 +195,7 @@ function onMultiWorkerMessage(event) {
         case "simulation_result_allZones":
         case "simulation_result_allLabyrinths":
             finishProgress();
-            showAllSimulationResults(event.data.simResults);
-            updateContent();
+            showAllZonesWithPrices(event.data.simResults);
             buttonStartSimulation.disabled = false;
             buttonStopSimulation.style.display = 'none';
             document.getElementById('buttonShowAllSimData').style.display = 'block';
@@ -731,61 +728,6 @@ function updateEquipmentState() {
         let enhancementLevel = Number(document.getElementById("inputEquipmentEnhancementLevel_" + selectType).value);
         player.equipment[equipmentType] = new Equipment(gameItem.hrid, enhancementLevel);
     });
-}
-
-document.getElementById("selectEquipment_set").onchange = changeEquipmentSetListener;
-
-function changeEquipmentSetListener() {
-    let value = this.value
-    let optgroupType = this.options[this.selectedIndex].parentNode.label;
-
-    ["head", "body", "legs", "feet", "hands"].forEach((type) => {
-        let selectType = type;
-
-        let currentEquipment = document.getElementById("selectEquipment_" + selectType);
-        if (type === "feet") {
-            type = "_boots";
-        }
-        if (type === "hands") {
-            if (optgroupType === "RANGED") {
-                type = "_bracers";
-            } else if (optgroupType === "MAGIC") {
-                type = "_gloves";
-            } else {
-                type = "_gauntlets";
-            }
-        }
-        if (type === "head") {
-            if (optgroupType === "RANGED") {
-                type = "_hood";
-            } else if (optgroupType === "MAGIC") {
-                type = "_hat";
-            } else {
-                type = "_helmet";
-            }
-        }
-        if (type === "legs") {
-            if (optgroupType === "RANGED") {
-                type = "_chaps";
-            } else if (optgroupType === "MAGIC") {
-                type = "_robe_bottoms";
-            } else {
-                type = "_plate_legs";
-            }
-        }
-        if (type === "body") {
-            if (optgroupType === "RANGED") {
-                type = "_tunic";
-            } else if (optgroupType === "MAGIC") {
-                type = "_robe_top";
-            } else {
-                type = "_plate_body";
-            }
-        }
-        currentEquipment.value = "/items/" + value.toLowerCase() + type;
-    });
-    updateEquipmentState();
-    updateUI();
 }
 
 // #endregion
@@ -1746,25 +1688,27 @@ function initTalismanSection() {
     let newChildren = [];
 
     for (let slot = 0; slot < TALISMAN_SLOT_COUNT; slot++) {
-        let slotElement = document.createElement("div");
-        slotElement.className = slot == TALISMAN_SLOT_COUNT - 1 ? "mb-0" : "mb-3";
+        let slotElement = document.createElement("details");
+        slotElement.className = "fold-box talisman-slot";
+        slotElement.open = slot === 0;
 
-        let header = document.createElement("div");
-        header.className = "d-flex align-items-center gap-2 mb-1";
-        let headerText = document.createElement("b");
-        let headerTextLabel = document.createElement("span");
-        headerTextLabel.setAttribute("data-i18n", "talismanSlot.talisman");
-        headerTextLabel.textContent = i18next.t("talismanSlot.talisman", { defaultValue: "Talisman" });
-        headerText.append(headerTextLabel, document.createTextNode(" " + (slot + 1)));
-        header.append(headerText);
+        let header = document.createElement("summary");
+        let headerText = document.createElement("span");
+        headerText.setAttribute("data-i18n", "talismanSlot.talisman");
+        headerText.textContent = i18next.t("talismanSlot.talisman", { defaultValue: "Talisman" });
+        let statusElement = document.createElement("span");
+        statusElement.className = "opacity-75 fw-normal";
+        statusElement.id = "talismanSlotStatus_" + slot;
+        header.append(headerText, " " + (slot + 1), statusElement);
         slotElement.appendChild(header);
 
         for (let line = 0; line < TALISMAN_MODIFIER_COUNT; line++) {
+            // Modifier and grade share a row; the value is shown inside the modifier's box.
             let row = document.createElement("div");
-            row.className = "row gx-2 mb-1";
+            row.className = "talisman-line";
 
-            let modifierColumn = document.createElement("div");
-            modifierColumn.className = "col-md-6";
+            let modifierBox = document.createElement("div");
+            modifierBox.className = "talisman-modifier";
             let modifierSelect = document.createElement("select");
             modifierSelect.className = "form-select form-select-sm";
             modifierSelect.id = "selectTalismanModifier_" + slot + "_" + line;
@@ -1778,44 +1722,27 @@ function initTalismanSection() {
                 }
                 modifierSelect.add(option);
             });
-            modifierColumn.appendChild(modifierSelect);
+            let valueElement = document.createElement("span");
+            valueElement.className = "talisman-value";
+            valueElement.id = "talismanModifierValue_" + slot + "_" + line;
+            modifierBox.append(modifierSelect, valueElement);
 
-            let gradeColumn = document.createElement("div");
-            gradeColumn.className = "col-auto";
             let gradeSelect = document.createElement("select");
-            gradeSelect.className = "form-select form-select-sm";
+            gradeSelect.className = "form-select form-select-sm talisman-grade";
             gradeSelect.id = "selectTalismanGrade_" + slot + "_" + line;
             for (let grade = 1; grade <= talismanInfo.maxGrade; grade++) {
                 gradeSelect.add(new Option("G" + grade, String(grade)));
             }
-            gradeColumn.appendChild(gradeSelect);
+            row.append(modifierBox, gradeSelect);
 
-            let valueColumn = document.createElement("div");
-            valueColumn.className = "col-auto d-flex align-items-center";
-            let valueElement = document.createElement("span");
-            valueElement.className = "text-secondary small";
-            valueElement.id = "talismanModifierValue_" + slot + "_" + line;
-            valueColumn.appendChild(valueElement);
-
-            let noteColumn = document.createElement("div");
-            noteColumn.className = "col-auto d-flex align-items-center";
-            let noteElement = document.createElement("span");
-            noteElement.className = "text-warning small";
+            let descriptionElement = document.createElement("div");
+            descriptionElement.className = "talisman-note opacity-75";
+            descriptionElement.id = "talismanModifierDescription_" + slot + "_" + line;
+            let noteElement = document.createElement("div");
+            noteElement.className = "talisman-note text-warning";
             noteElement.id = "talismanModifierNote_" + slot + "_" + line;
-            noteColumn.appendChild(noteElement);
 
-            let infoColumn = document.createElement("div");
-            infoColumn.className = "col-auto d-flex align-items-center";
-            let infoElement = document.createElement("span");
-            infoElement.className = "text-info small d-none";
-            infoElement.style.cursor = "help";
-            infoElement.tabIndex = 0;
-            infoElement.id = "talismanModifierInfo_" + slot + "_" + line;
-            infoElement.textContent = "\u24D8";
-            infoColumn.appendChild(infoElement);
-
-            row.append(modifierColumn, gradeColumn, valueColumn, infoColumn, noteColumn);
-            slotElement.appendChild(row);
+            slotElement.append(row, descriptionElement, noteElement);
         }
 
         newChildren.push(slotElement);
@@ -1905,22 +1832,6 @@ function formatTalismanModifierValue(detail, value) {
     return (value >= 0 ? "+" : "") + text;
 }
 
-function showTalismanModifierInfo(element, description) {
-    element.classList.remove("d-none");
-    element.dataset.talismanDescription = description;
-    let popover = bootstrap.Popover.getOrCreateInstance(element, {
-        trigger: "hover focus",
-        placement: "auto",
-        content: () => element.dataset.talismanDescription ?? ""
-    });
-    popover.setContent();
-}
-
-function hideTalismanModifierInfo(element) {
-    element.classList.add("d-none");
-    bootstrap.Popover.getInstance(element)?.hide();
-}
-
 function getTalismanModifierDescription(modifierHrid, detail, value) {
     let descriptionKey = "equipmentStatsText." + modifierHrid.replace("/talisman_modifiers/", "");
     if (!i18next.exists(descriptionKey)) {
@@ -1933,7 +1844,7 @@ function getTalismanModifierDescription(modifierHrid, detail, value) {
 }
 
 function updateTalismanUI() {
-    let talismanSlots = player.combatDetails.combatStats.talismanSlots;
+    let { talismanSlots, talismanPower } = player.combatDetails.combatStats;
     let specialNote = i18next.t("common:talisman.specialModifierOnlyHighest");
     let slotModifierLists = [];
 
@@ -1947,7 +1858,7 @@ function updateTalismanUI() {
             let gradeSelect = document.getElementById("selectTalismanGrade_" + slot + "_" + line);
             let valueElement = document.getElementById("talismanModifierValue_" + slot + "_" + line);
             let noteElement = document.getElementById("talismanModifierNote_" + slot + "_" + line);
-            let infoElement = document.getElementById("talismanModifierInfo_" + slot + "_" + line);
+            let descriptionElement = document.getElementById("talismanModifierDescription_" + slot + "_" + line);
 
             modifierSelect.disabled = !unlocked;
             modifierSelect.classList.toggle(
@@ -1955,29 +1866,24 @@ function updateTalismanUI() {
                 !!modifierSelect.value && Talisman.isSpecialModifier({ hrid: modifierSelect.value })
             );
             noteElement.textContent = "";
+            descriptionElement.textContent = "";
             if (modifierSelect.value) {
                 selectedModifierHrids.push(modifierSelect.value);
             }
             if (!modifierSelect.value) {
                 gradeSelect.disabled = true;
                 valueElement.textContent = "";
-                hideTalismanModifierInfo(infoElement);
                 continue;
             }
 
             gradeSelect.disabled = !unlocked;
             let detail = talismanModifierDetailMap[modifierSelect.value];
             let grade = Number(gradeSelect.value);
-            let gradeValue = detail.gradeValues[grade - 1];
+            let gradeValue = detail.gradeValues[grade - 1] * (1 + talismanPower);
             valueElement.textContent = formatTalismanModifierValue(detail, gradeValue);
 
-            let description = Talisman.isSpecialModifier({ hrid: modifierSelect.value })
-                ? getTalismanModifierDescription(modifierSelect.value, detail, gradeValue)
-                : null;
-            if (description) {
-                showTalismanModifierInfo(infoElement, description);
-            } else {
-                hideTalismanModifierInfo(infoElement);
+            if (Talisman.isSpecialModifier({ hrid: modifierSelect.value })) {
+                descriptionElement.textContent = getTalismanModifierDescription(modifierSelect.value, detail, gradeValue) ?? "";
             }
 
             if (unlocked) {
@@ -1993,6 +1899,11 @@ function updateTalismanUI() {
                     modifierHrid != modifierSelect.value && selectedModifierHrids.includes(modifierHrid);
             });
         }
+
+        // Tells what a folded talisman holds.
+        document.getElementById("talismanSlotStatus_" + slot).textContent = !unlocked
+            ? " · " + i18next.t("common:talisman.locked")
+            : selectedModifierHrids.length > 0 ? ` · ${selectedModifierHrids.length}/${TALISMAN_MODIFIER_COUNT}` : "";
 
         slotModifierLists.push(slotModifiers);
     }
@@ -2013,6 +1924,10 @@ function updateTalismanUI() {
         });
     });
 
+    document.getElementById("talismanBeltInfo").textContent = i18next.t("common:talisman.beltInfo", {
+        slots: talismanSlots,
+        power: Number((talismanPower * 100).toFixed(2)),
+    });
     document.getElementById("talismanEffectiveModifierCount").textContent = i18next.t(
         "common:talisman.effectiveModifierCount",
         { count: effectiveCount, defaultValue: "Effective modifiers: {{count}}" }
@@ -2596,12 +2511,6 @@ function initDamageDoneTaken() {
 
 function showSimulationResult(simResult) {
     currentSimResults = simResult;
-    let expensesModalTable = document.querySelector("#expensesTable > tbody");
-    expensesModalTable.innerHTML = '<th data-i18n=\"marketplacePanel.item\">Item</th><th data-i18n=\"marketplacePanel.price\">Price</th><th data-i18n=\"common:amount\">Amount</th><th data-i18n=\"common:total\">Total</th>';
-    let revenueModalTable = document.querySelector("#revenueTable > tbody");
-    revenueModalTable.innerHTML = '<th data-i18n=\"marketplacePanel.item\">Item</th><th data-i18n=\"marketplacePanel.price\">Price</th><th data-i18n=\"common:amount\">Amount</th><th data-i18n=\"common:total\">Total</th>';
-    let noRngRevenueModalTable = document.querySelector("#noRngRevenueTable > tbody");
-    noRngRevenueModalTable.innerHTML = '<th data-i18n=\"marketplacePanel.item\">Item</th><th data-i18n=\"marketplacePanel.price\">Price</th><th data-i18n=\"common:amount\">Amount</th><th data-i18n=\"common:total\">Total</th>';
     let playerToDisplay = "player1";
     if (selectedPlayers.includes(parseInt(currentPlayerTabId))) {
         playerToDisplay = "player" + currentPlayerTabId;
@@ -2627,12 +2536,22 @@ function showSimulationResult(simResult) {
     wipeButton.disabled = !hasWipes;
     wipeButton.setAttribute("data-i18n", hasWipes ? "common:WipeEvents" : "common:noWipes");
     wipeButton.textContent = i18next.t(wipeButton.getAttribute("data-i18n"));
-    window.profit = window.revenue - window.expenses;
-    document.getElementById('profitSpan').innerText = window.profit.toLocaleString();
-    // The random-roll Profit row is no longer shown; only No RNG Profit is.
     window.noRngProfit = window.noRngRevenue - window.expenses;
-    document.getElementById('noRngProfitSpan').innerText = window.noRngProfit.toLocaleString();
     showResultSummary();
+}
+
+let shownAllSimResults = null;
+
+// The table shows profits, so it loads the prices if they aren't yet, and is drawn again once they are in.
+async function showAllZonesWithPrices(simResults) {
+    shownAllSimResults = simResults;
+    showAllSimulationResults(simResults);
+    updateContent();
+    if (window.prices || simResults?.[0]?.isLabyrinth) return;
+    await fetchPrices();
+    if (!window.prices || shownAllSimResults !== simResults) return;
+    showAllSimulationResults(simResults);
+    updateContent();
 }
 
 function showAllSimulationResults(simResults) {
@@ -2737,14 +2656,6 @@ function manipulateSimResultsDataForDisplay(simResults) {
     return displaySimResults;
 }
 
-function fidDropAmount(dropAmount) {
-  if (Number.isInteger(dropAmount)) return dropAmount;
-
-  const intPart   = Math.floor(dropAmount);
-  const fracPart  = dropAmount - intPart;
-  return Math.random() < fracPart ? intPart + 1 : intPart;
-}
-
 function calcDropMaps(simResult, playerToDisplay) {
     let dropRateMultiplier = simResult.dropRateMultiplier[playerToDisplay];
     let rareFindMultiplier = simResult.rareFindMultiplier[playerToDisplay];
@@ -2756,7 +2667,6 @@ function calcDropMaps(simResult, playerToDisplay) {
         .filter(enemy => enemy !== "player1" && enemy !== "player2" && enemy !== "player3" && enemy !== "player4" && enemy !== "player5")
         .sort();
 
-    const totalDropMap = new Map();
     const noRngTotalDropMap = new Map();
     for (const monster of monsters) {
         const dropMap = new Map();
@@ -2771,14 +2681,14 @@ function calcDropMaps(simResult, playerToDisplay) {
                 let dropRate = Math.min(1.0, multiplier * (drop.dropRate + (drop.dropRatePerDifficultyTier ?? 0) * simResult.difficultyTier));
                 if (dropRate <= 0) continue;
 
-                dropMap.set(drop.itemHrid, { "dropRate": Math.min(1.0, dropRate * dropRateMultiplier), "number": 0, "dropMin": drop.minCount, "dropMax": drop.maxCount, "noRngDropAmount": 0 });
+                dropMap.set(drop.itemHrid, { "dropRate": Math.min(1.0, dropRate * dropRateMultiplier), "dropMin": drop.minCount, "dropMax": drop.maxCount, "noRngDropAmount": 0 });
             }
             if (combatMonsterDetailMap[monster].rareDropTable)
                 for (const drop of combatMonsterDetailMap[monster].rareDropTable) {
                     if (drop.minDifficultyTier > simResult.difficultyTier) {
                         continue;
                     }
-                    rareDropMap.set(drop.itemHrid, { "dropRate": drop.dropRate * rareFindMultiplier, "number": 0, "dropMin": drop.minCount, "dropMax": drop.maxCount, "noRngDropAmount": 0 });
+                    rareDropMap.set(drop.itemHrid, { "dropRate": drop.dropRate * rareFindMultiplier, "dropMin": drop.minCount, "dropMax": drop.maxCount, "noRngDropAmount": 0 });
                 }
 
             for (let dropObject of dropMap.values()) {
@@ -2789,28 +2699,7 @@ function calcDropMaps(simResult, playerToDisplay) {
                 dropObject.noRngDropAmount += simResult.deaths[monster] * dropObject.dropRate * ((dropObject.dropMax + dropObject.dropMin) / 2) * (1 + debuffOnLevelGap) * (1 + combatDropQuantity) / numberOfPlayers;
             }
 
-            for (let i = 0; i < simResult.deaths[monster]; i++) {
-                for (let dropObject of dropMap.values()) {
-                    let chance = Math.random();
-                    if (chance <= dropObject.dropRate / numberOfPlayers) {
-                        let amount = Math.floor(Math.random() * (dropObject.dropMax - dropObject.dropMin + 1) + dropObject.dropMin) * (1 + debuffOnLevelGap) * (1 + combatDropQuantity);
-                        dropObject.number = dropObject.number + fidDropAmount(amount);
-                    }
-                }
-                for (let dropObject of rareDropMap.values()) {
-                    let chance = Math.random();
-                    if (chance <= dropObject.dropRate / numberOfPlayers) {
-                        let amount = Math.floor(Math.random() * (dropObject.dropMax - dropObject.dropMin + 1) + dropObject.dropMin) * (1 + debuffOnLevelGap) * (1 + combatDropQuantity);
-                        dropObject.number = dropObject.number + fidDropAmount(amount);
-                    }
-                }
-            }
             for (let [name, dropObject] of dropMap.entries()) {
-                if (totalDropMap.has(name)) {
-                    totalDropMap.set(name, totalDropMap.get(name) + dropObject.number);
-                } else {
-                    totalDropMap.set(name, dropObject.number);
-                }
                 if (noRngTotalDropMap.has(name)) {
                     noRngTotalDropMap.set(name, noRngTotalDropMap.get(name) + dropObject.noRngDropAmount);
                 } else {
@@ -2818,11 +2707,6 @@ function calcDropMaps(simResult, playerToDisplay) {
                 }
             }
             for (let [name, dropObject] of rareDropMap.entries()) {
-                if (totalDropMap.has(name)) {
-                    totalDropMap.set(name, totalDropMap.get(name) + dropObject.number);
-                } else {
-                    totalDropMap.set(name, dropObject.number);
-                }
                 if (noRngTotalDropMap.has(name)) {
                     noRngTotalDropMap.set(name, noRngTotalDropMap.get(name) + dropObject.noRngDropAmount);
                 } else {
@@ -2832,37 +2716,26 @@ function calcDropMaps(simResult, playerToDisplay) {
         }
     }
 
-    return { totalDropMap, noRngTotalDropMap };
+    return noRngTotalDropMap;
+}
+
+// Which side of the market items are valued at: "ask" (左卖) or "bid" (右填). Drops have a switch in the profit tile.
+const CONSUMABLE_PRICE_SIDE = "ask";
+let dropPriceSide = "ask";
+
+// -1 without prices. An item nobody offers on that side counts at the other side, then at the vendor's price.
+function priceOf(itemHrid, side) {
+    const item = window.prices?.[itemHrid];
+    if (!item) return -1;
+    return [item[side], item[side === "ask" ? "bid" : "ask"]].find((price) => price !== -1) ?? item.vendor;
 }
 
 function getDropProfit(simResult, playerToDisplay) {
-    let { totalDropMap, noRngTotalDropMap } = calcDropMaps(simResult, playerToDisplay);
+    let noRngTotalDropMap = calcDropMaps(simResult, playerToDisplay);
 
     let noRngTotal = 0;
     for (let [name, dropAmount] of noRngTotalDropMap.entries()) {
-        let price = -1;
-        let revenueSetting = document.getElementById('selectPrices_drops').value;
-        if (window.prices) {
-            let item = window.prices[name];
-            if (item) {
-                if (revenueSetting == 'bid') {
-                    if (item['bid'] !== -1) {
-                        price = item['bid'];
-                    } else if (item['ask'] !== -1) {
-                        price = item['ask'];
-                    }
-                } else if (revenueSetting == 'ask') {
-                    if (item['ask'] !== -1) {
-                        price = item['ask'];
-                    } else if (item['bid'] !== -1) {
-                        price = item['bid'];
-                    }
-                }
-                if (price == -1) {
-                    price = item['vendor'];
-                }
-            }
-        }
+        let price = priceOf(name, dropPriceSide);
         noRngTotal += price * dropAmount;
     }
 
@@ -2876,29 +2749,7 @@ function getDropProfit(simResult, playerToDisplay) {
 
     let expenses = 0;
     for (const [consumable, amount] of consumablesUsed) {
-        let price = -1;
-        let expensesSetting = document.getElementById('selectPrices_consumables').value;
-        if (window.prices) {
-            let item = window.prices[consumable];
-            if (item) {
-                if (expensesSetting == 'bid') {
-                    if (item['bid'] !== -1) {
-                        price = item['bid'];
-                    } else if (item['ask'] !== -1) {
-                        price = item['ask'];
-                    }
-                } else if (expensesSetting == 'ask') {
-                    if (item['ask'] !== -1) {
-                        price = item['ask'];
-                    } else if (item['bid'] !== -1) {
-                        price = item['bid'];
-                    }
-                }
-                if (price == -1) {
-                    price = item['vendor'];
-                }
-            }
-        }
+        let price = priceOf(consumable, CONSUMABLE_PRICE_SIDE);
         expenses += price * amount;
     }
 
@@ -3014,7 +2865,7 @@ function isHighlightedDrop(itemHrid) {
         || item?.equipmentDetail?.type === "/equipment_types/charm";
 }
 
-// What the results summary needs from the sections below it, kept so a price edit can redraw it.
+// What the results summary needs from the sections below it, kept so a change of prices can redraw it.
 let resultSummaryInput = null;
 
 function showResultSummary() {
@@ -3023,7 +2874,17 @@ function showResultSummary() {
     document.getElementById("noRngProfitPreview").innerText = profit === null ? "—" : profit.toLocaleString();
     if (resultSummaryInput) {
         const { simResult, playerToDisplay, encounters, drops } = resultSummaryInput;
-        renderResultSummary(simResult, playerToDisplay, { encounters, drops, profit });
+        renderResultSummary(simResult, playerToDisplay, {
+            encounters, drops, profit, dropPriceSide,
+            onGetPrices: async () => {
+                await fetchPrices();
+                redrawWithPrices();
+            },
+            onDropPriceSide: (side) => {
+                dropPriceSide = side;
+                redrawWithPrices();
+            },
+        });
     }
 }
 
@@ -3041,6 +2902,7 @@ function showKills(simResult, playerToDisplay) {
     }
 
     let encountersPerHour = 0;
+    let averageTime = null;
     let encountersRow = null;
     if (simResult.isDungeon) {
         let wavesCompletedRow = createRow(["col-md-6", "col-md-6 text-end"], ["Max Wave Reached", simResult.maxWaveReached]);
@@ -3055,7 +2917,7 @@ function showKills(simResult, playerToDisplay) {
             newChildren.push(failedDungeonsRow);
         }
         encountersPerHour = (simResult.dungeonsCompleted / hoursSimulated).toFixed(1);
-        let averageTime = (hoursSimulated * 60 / simResult.dungeonsCompleted).toFixed(1);
+        averageTime = simResult.dungeonsCompleted > 0 ? (hoursSimulated * 60 / simResult.dungeonsCompleted).toFixed(1) : "—";
         encountersRow = createRow(["col-md-6", "col-md-6 text-end"], ["Average Time", averageTime]);
         encountersRow.firstElementChild.setAttribute("data-i18n", "common:simulationResults.averageTime");
         if (simResult.minDungenonTime > 0) {
@@ -3113,60 +2975,19 @@ function showKills(simResult, playerToDisplay) {
             newChildren.push(monsterRow);
         });
 
-    let { totalDropMap, noRngTotalDropMap } = !simResult.isDungeon ? calcDropMaps(simResult, playerToDisplay) : {totalDropMap:new Map(), noRngTotalDropMap:new Map()};
+    let noRngTotalDropMap = simResult.isDungeon ? new Map() : calcDropMaps(simResult, playerToDisplay);
 
     resultSummaryInput = {
         simResult,
         playerToDisplay,
         encounters: {
-            labelKey: simResult.isDungeon ? "common:resultSummary.dungeons" : "common:resultSummary.encounters",
-            value: encountersPerHour,
+            labelKey: simResult.isDungeon ? "common:resultSummary.runTime" : "common:resultSummary.encounters",
+            value: simResult.isDungeon ? averageTime : encountersPerHour,
         },
+        perHour: Number(encountersPerHour),
         drops: noRngTotalDropMap,
     };
 
-    let revenueModalTable = document.querySelector("#revenueTable > tbody");
-    let total = 0;
-    for (let [name, dropAmount] of totalDropMap.entries()) {
-        let tableRow = '<tr class="' + name.replace(/\s+/g, '') + '"><td data-i18n="itemNames.';
-        tableRow += name;
-        tableRow += '"></td><td contenteditable="true">';
-        let price = -1;
-        let revenueSetting = document.getElementById('selectPrices_drops').value;
-        if (window.prices) {
-            let item = window.prices[name];
-            if (item) {
-                if (revenueSetting == 'bid') {
-                    if (item['bid'] !== -1) {
-                        price = item['bid'];
-                    } else if (item['ask'] !== -1) {
-                        price = item['ask'];
-                    }
-                } else if (revenueSetting == 'ask') {
-                    if (item['ask'] !== -1) {
-                        price = item['ask'];
-                    } else if (item['bid'] !== -1) {
-                        price = item['bid'];
-                    }
-                }
-                if (price == -1) {
-                    price = item['vendor'];
-                }
-            }
-        }
-        tableRow += price;
-        tableRow += '</td><td>';
-        tableRow += dropAmount;
-        tableRow += '</td><td>';
-        tableRow += price * dropAmount;
-        tableRow += '</td></tr>';
-        revenueModalTable.innerHTML += tableRow;
-        total += price * dropAmount;
-    }
-
-
-
-    let noRngRevenueModalTable = document.querySelector("#noRngRevenueTable > tbody");
     let noRngTotal = 0;
     for (let [name, dropAmount] of noRngTotalDropMap.entries()) {
         let noRngDropRow = createRow(
@@ -3179,49 +3000,12 @@ function showKills(simResult, playerToDisplay) {
         }
         newNoRngDropChildren.push(noRngDropRow);
 
-        let tableRow = '<tr class="' + name.replace(/\s+/g, '') + '"><td data-i18n="itemNames.';
-        tableRow += name;
-        tableRow += '"></td><td contenteditable="true">';
-        let price = -1;
-        let revenueSetting = document.getElementById('selectPrices_drops').value;
-        if (window.prices) {
-            let item = window.prices[name];
-            if (item) {
-                if (revenueSetting == 'bid') {
-                    if (item['bid'] !== -1) {
-                        price = item['bid'];
-                    } else if (item['ask'] !== -1) {
-                        price = item['ask'];
-                    }
-                } else if (revenueSetting == 'ask') {
-                    if (item['ask'] !== -1) {
-                        price = item['ask'];
-                    } else if (item['bid'] !== -1) {
-                        price = item['bid'];
-                    }
-                }
-                if (price == -1) {
-                    price = item['vendor'];
-                }
-            }
-        }
-        tableRow += price;
-        tableRow += '</td><td>';
-        tableRow += dropAmount;
-        tableRow += '</td><td>';
-        tableRow += price * dropAmount;
-        tableRow += '</td></tr>';
-        noRngRevenueModalTable.innerHTML += tableRow;
-        noRngTotal += price * dropAmount;
+        noRngTotal += priceOf(name, dropPriceSide) * dropAmount;
     }
 
-    document.getElementById('revenueSpan').innerText = total.toLocaleString();
-    window.revenue = total;
-    document.getElementById('noRngRevenueSpan').innerText = noRngTotal.toLocaleString();
     window.noRngRevenue = noRngTotal;
 
     resultDiv.replaceChildren(...newChildren);
-    // Only the expected drops are shown; the random roll still feeds the Profit line's revenue table.
     // Key fragments and charms first (stable sort keeps the rest in their usual order).
     newNoRngDropChildren.sort((a, b) => b.classList.contains("rare-drop-row") - a.classList.contains("rare-drop-row"));
     dropsResultDiv.replaceChildren(...newNoRngDropChildren);
@@ -3303,7 +3087,6 @@ function showConsumablesUsed(simResult, playerToDisplay) {
 
     let consumablesUsed = Object.entries(simResult.consumablesUsed[playerToDisplay]).sort((a, b) => b[1] - a[1]);
 
-    let expensesModalTable = document.querySelector("#expensesTable > tbody");
     let total = 0;
     for (const [consumable, amount] of consumablesUsed) {
         let consumablesPerHour = (amount / hoursSimulated).toFixed(0);
@@ -3314,43 +3097,9 @@ function showConsumablesUsed(simResult, playerToDisplay) {
         consumableRow.firstElementChild.setAttribute("data-i18n", "itemNames." + consumable);
         newChildren.push(consumableRow);
 
-        let tableRow = '<tr class="' + consumable + '"><td data-i18n="itemNames.';
-        tableRow += consumable;
-        tableRow += '"></td><td contenteditable="true">';
-        let price = -1;
-        let expensesSetting = document.getElementById('selectPrices_consumables').value;
-        if (window.prices) {
-            let item = window.prices[consumable];
-            if (item) {
-                if (expensesSetting == 'bid') {
-                    if (item['bid'] !== -1) {
-                        price = item['bid'];
-                    } else if (item['ask'] !== -1) {
-                        price = item['ask'];
-                    }
-                } else if (expensesSetting == 'ask') {
-                    if (item['ask'] !== -1) {
-                        price = item['ask'];
-                    } else if (item['bid'] !== -1) {
-                        price = item['bid'];
-                    }
-                }
-                if (price == -1) {
-                    price = item['vendor'];
-                }
-            }
-        }
-        tableRow += price;
-        tableRow += '</td><td>';
-        tableRow += amount;
-        tableRow += '</td><td>';
-        tableRow += price * amount;
-        tableRow += '</td></tr>';
-        expensesModalTable.innerHTML += tableRow;
-        total += price * amount;
+        total += priceOf(consumable, CONSUMABLE_PRICE_SIDE) * amount;
     }
 
-    document.getElementById('expensesSpan').innerText = total.toLocaleString();
     window.expenses = total;
 
     resultDiv.replaceChildren(...newChildren);
@@ -5219,7 +4968,7 @@ async function saveShownSim() {
             zoneHrid: group.zone,
             difficultyTier: Number(group.difficultyTier),
             isDungeon: !!currentSimResults.isDungeon,
-            eph: Number(resultSummaryInput.encounters.value),
+            eph: resultSummaryInput.perHour,
             players: group.players.map((slot) => setup.names[slot]),
         }, { setup, simResult: currentSimResults });
         if (shownSimSetup === setup) shownSimId = id;
@@ -5876,9 +5625,6 @@ async function fetchPrices() {
 
     try {
 
-        let btn = document.querySelector('#buttonGetPrices');
-        btn.classList.replace('btn-outline-secondary', 'btn-outline-success');
-
         const pricesJson = await response.json();
 
         const priceTmp = pricesJson['marketData'];
@@ -5937,95 +5683,12 @@ async function fetchPrices() {
     }
 }
 
-document.getElementById("buttonGetPrices").onclick = async () => {
-    await fetchPrices();
-    // Redraw the results on screen with the new prices.
+// The results on screen, with the prices of now.
+function redrawWithPrices() {
     if (window.prices && Object.keys(currentSimResults).length !== 0) {
         showSimulationResult(currentSimResults);
         updateContent();
     }
-};
-
-document.addEventListener("input", (e) => {
-    let element = e.target;
-    if (element.tagName == "TD" && element.parentNode.parentNode.parentNode.classList.value.includes('profit-table')) {
-        let tableId = element.parentNode.parentNode.parentNode.id;
-        let row = element.parentNode.querySelectorAll('td');
-        let item = row[0].getAttribute('data-i18n').split('.')[1];
-        let newPrice = element.innerText;
-
-        let revenueSetting = document.getElementById('selectPrices_drops').value;
-        let expensesSetting = document.getElementById('selectPrices_consumables').value;
-
-        let expensesDifference = 0;
-        let revenueDifference = 0;
-        let noRngRevenueDifference = 0;
-
-        if (tableId == 'expensesTable') {
-            expensesDifference = updateTable('expensesTable', item, newPrice);
-            if (revenueSetting == expensesSetting) {
-                revenueDifference = updateTable('revenueTable', item, newPrice);
-                noRngRevenueDifference = updateTable('noRngRevenueTable', item, newPrice);
-            }
-            if (window.prices) {
-                if (!window.prices[item]) window.prices[item] = { "ask": -1, "bid": -1, "vendor": itemDetailMap[item].sellPrice };
-                if (expensesSetting == 'bid') {
-                    window.prices[item]['bid'] = newPrice;
-                } else {
-                    window.prices[item]['ask'] = newPrice;
-                }
-            }
-        } else {
-            revenueDifference = updateTable('revenueTable', item, newPrice);
-            noRngRevenueDifference = updateTable('noRngRevenueTable', item, newPrice);
-            if (revenueSetting == expensesSetting) {
-                expensesDifference = updateTable('expensesTable', item, newPrice);
-            }
-            if (window.prices) {
-                if (!window.prices[item]) window.prices[item] = { "ask": -1, "bid": -1, "vendor": itemDetailMap[item].sellPrice };
-                if (revenueSetting == 'bid') {
-                    window.prices[item]['bid'] = newPrice;
-                } else {
-                    window.prices[item]['ask'] = newPrice;
-                }
-            }
-        }
-
-        window.expenses += expensesDifference;
-        document.getElementById('expensesSpan').innerText = window.expenses.toLocaleString();
-        window.revenue += revenueDifference;
-        document.getElementById('revenueSpan').innerText = window.revenue.toLocaleString();
-        window.noRngRevenue += noRngRevenueDifference;
-        document.getElementById('noRngRevenueSpan').innerText = window.noRngRevenue.toLocaleString();
-
-        window.profit = window.revenue - window.expenses;
-        // The random-roll Profit row is no longer shown; only No RNG Profit is.
-        document.getElementById('profitSpan').innerText = window.profit.toLocaleString();
-        window.noRngProfit = window.noRngRevenue - window.expenses;
-        document.getElementById('noRngProfitSpan').innerText = window.noRngProfit.toLocaleString();
-        showResultSummary();
-    }
-});
-
-function updateTable(tableId, item, price) {
-    let row = document.querySelector('#' + tableId + ' .' + CSS.escape(item));
-    if (row == null) {
-        return 0;
-    }
-
-    row = row.querySelectorAll('td');
-    let priceTd = row[1];
-    let amountTd = row[2];
-    let totalTd = row[3];
-    let oldTotal = totalTd.innerText;
-    let newTotal = price * amountTd.innerText;
-
-    if (priceTd.innerText != price) {
-        priceTd.innerText = price;
-    }
-    totalTd.innerText = newTotal;
-
-    return newTotal - oldTotal;
 }
 
 // #endregion
@@ -6145,19 +5808,11 @@ const body = document.body;
 
 if (localStorage.getItem('darkModeEnabled') === 'true') {
     body.classList.add('dark-mode');
-    const tables = document.getElementsByClassName('profit-table');
-    for (const table of tables) {
-        table.classList.toggle('table-striped');
-    }
     darkModeToggle.checked = true;
 }
 
 darkModeToggle.addEventListener('change', () => {
     body.classList.toggle('dark-mode');
-    const tables = document.getElementsByClassName('profit-table');
-    for (const table of tables) {
-        table.classList.toggle('table-striped');
-    }
     localStorage.setItem('darkModeEnabled', darkModeToggle.checked);
     updateDarkModeButton();
 });

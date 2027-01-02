@@ -1,23 +1,16 @@
 {
     "talisman": {
         "effectiveModifierCount": "生效词条：{{count}}",
+        "beltInfo": "{{slots}} 个槽位 · 强度 +{{power}}%",
+        "locked": "未解锁",
         "specialModifierOnlyHighest": "同名特殊词条仅等级最高的一条生效",
         "specialGroup": "特殊词条",
         "normalGroup": "普通词条"
     },
     "title": "MWI 战斗模拟器",
-    "priceSettings": {
-        "title": "价格设置",
-        "consumablePrices": "消耗品价格",
-        "dropPrices": "掉落物价格"
-    },
-    "equipment": {
-        "presets": "Presets"
-    },
     "player": "玩家",
     "trigger": "触发条件",
     "getPrices": "获取价格",
-    "editPrices": "编辑价格",
     "patchNotes": "更新日志",
     "calcEPHProfit": "计算EPH利润",
     "controls": {
@@ -40,12 +33,9 @@
         "close": "关闭",
         "name": "名称"
     },
-    "amount": "数量",
     "total": "合计",
-    "profit": "利润",
     "noRNGProfit": "期望利润",
     "expense": "支出",
-    "revenue": "收入",
     "noRNGRevenue": "期望收入",
     "dropTotal": "掉落物合计",
     "noRNGDrops": "期望掉落物",
@@ -262,11 +252,14 @@
         "outOfManaShort": "缺蓝时间",
         "encounters": "战斗次数/时",
         "dungeons": "地下城/时",
+        "runTime": "平均用时（分钟）",
+        "dungeonRuns": "完成 / 失败",
         "dps": "DPS",
         "xp": "经验/时",
         "deaths": "死亡/时",
         "profit": "期望利润/时",
-        "noPrices": "请先获取价格",
+        "sellAsk": "左卖",
+        "sellBid": "右填",
         "outOfMana": "法力值耗尽时间占比",
         "levelGap": "等级差惩罚"
     },

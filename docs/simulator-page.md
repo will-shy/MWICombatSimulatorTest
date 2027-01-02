@@ -28,7 +28,9 @@ Layout rules for `index.html` / `src/main.js`.
   from the start of a level: an export has no partial XP. `levelExperienceTable.json` comes from the game data like the other data files.
 - **Results summary** (`src/resultSummary.js`): the shown player's headline numbers. All per hour, while the
   drop list and No RNG Profit below it are for the whole run. Key fragments and profit are left out when
-  there are no drops (dungeons).
+  there are no drops (dungeons). A dungeon shows the average run time in minutes (time per completed run, so
+  failed runs count as lost time; "—" without a completed run) and the runs completed / failed with the simulated
+  hours, here and on the team page.
 - **Party table** (`#resultTeam`, `renderTeamTable`): one row per simulated player with DPS, share of the
   party's DPS, deaths/h and time out of mana, colored by the same limits as the tiles. The shown player is
   highlighted; clicking a row opens that player's tab. Hidden for a solo run. Names come from the tabs.
@@ -37,15 +39,17 @@ Layout rules for `index.html` / `src/main.js`.
 - **Warnings:** out of mana (orange, red from 10% of the run) and the level gap penalty get their own line;
   deaths color their tile (orange, red from 1/h).
 - **No prices, no profit:** until prices are loaded every item counts as -1, so profit shows "—".
-  "Get prices" redraws the results on screen.
+  The profit tile has the Get Prices button and, once prices are loaded, a switch for the drop price (左卖 = ask, the
+  default; 右填 = bid). Consumables always count at the ask price. There are no other price controls: the all-zones
+  table loads the prices by itself, and the Price Settings box and Edit Prices dialog were removed as not needed.
 - **Patch notes** (`patchNote.json`, Chinese only, newest date first): add an entry with every release users can see.
 - **Button places:** each button sits by what it acts on. Top bar after the player tabs: Import/Export, Equipment
   Sets, Share. Top right corner: patch notes, dark mode, language, plugin (least used furthest from the corner). Under the skill levels: Level Plan. Top of Combat Stats: Recovery Stats (the
   shown player). Results header: All Zones Data, Wipe Events (dungeon results
-  only; greyed out as "No Wipes" without a wipe), Save. Price Settings: Get and Edit Prices.
+  only; greyed out as "No Wipes" without a wipe), Save.
 - **Buttons:** Start Simulation is the only solid blue button outside the dialogs; the rest are
-  `btn-outline-secondary`. Start, Stop and the progress bar float over the left
-  column (`#simControls`, sticky), so they are in reach at any scroll position. They sit at the bottom of the window,
+  `btn-outline-secondary`. Start, Stop and the progress bar rest under the abilities,
+  beside the drinks, and float over the left column (`#simControls`, sticky) until that place is on screen, so they are in reach at any scroll position. During a run Stop replaces Start. They sit at the bottom of the window,
   not at the top: the start dialog opens in the middle, a long mouse trip from the top (tried and reverted).
 - **Start dialog** (`src/quickSelect.js`): a switch picks what to simulate, and only the rows of that mode show
   (`data-mode`): Zone, Dungeon, or More for the rarely used all-zones, all-solos and labyrinth runs. The page's own
@@ -65,7 +69,7 @@ Layout rules for `index.html` / `src/main.js`.
   game's order; within a group, highest tier first, then newest first.
   The list is a collapsible sidebar on the left (`#savedSimsSidebar`), not a dialog; open or closed is kept in
   localStorage `savedSimsOpen`, and the sim on screen is outlined. Below 1200px it covers the page and starts closed.
-  Dungeons show clears/h in place of EPH. Labyrinth and all-zones runs can't be saved. A new sim setting
+  Dungeons show clears/h in place of EPH, not the run time: older saves hold only that number. Labyrinth and all-zones runs can't be saved. A new sim setting
   belongs in `captureSimSetup` and `applySimSetup`. A save stands on its own: it doesn't need the loadout
   plugin or anything else in the browser.
 - **Shrine and labyrinth levels come only from the set** (import, share link, saved sim) or from typing them in.
@@ -105,4 +109,4 @@ Layout rules for `index.html` / `src/main.js`.
   fallback (it would download both). `js/i18nInit.js` loads one language and fetches the other on switching.
 - **Userscripts read this page.** ICTime needs `#noRngDrops`, the `common:dropDetails` heading and the zh
   section titles; the loadout plugin puts its party banner after the row holding `#darkModeToggle`
-  (a hidden checkbox under the talismans, outside the floating controls; the button at the top right clicks it). Moving it moves the banner.
+  (a hidden checkbox under the abilities, outside the floating controls; the button at the top right clicks it). Moving it moves the banner.
