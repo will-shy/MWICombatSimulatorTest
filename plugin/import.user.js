@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         [战斗模拟器]配装导入
-// @version      1.8.13
+// @version      1.8.23
 // @description  配装导入模拟器
 // @author       AstroV GPT DiamondMoo willshy
 // @match        https://www.milkywayidle.com/*
@@ -9,7 +9,7 @@
 // @match        https://test.milkywayidlecn.com/*
 // @match        https://shykai.github.io/MWICombatSimulatorTest/*
 // @match        *.github.io/MWICombatSimulator*
-// @icon         https://www.milkywayidle.com/favicon.svg
+// @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJtd2lCZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzNiMmE3OCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBmOGY4YSIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJtd2lTaCIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzJiMmY2MyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzE0MzQ0ZiIvPjwvbGluZWFyR3JhZGllbnQ+PGcgaWQ9Im13aVN3Ij48cGF0aCBkPSJNMjQgM2wzIDR2MjNoLTZWN3oiIGZpbGw9IiNmNGY4ZmYiLz48cGF0aCBkPSJNMjQgM2wzIDR2MjNoLTN6IiBmaWxsPSIjYTliZGRiIi8+PHBhdGggZD0iTTE3IDMwaDE0djMuNEgxN3oiIGZpbGw9IiNmZmM5NGQiLz48cGF0aCBkPSJNMjIuNCAzMy40aDMuMlY0MGgtMy4yeiIgZmlsbD0iI2E4NjcyYSIvPjxjaXJjbGUgY3g9IjI0IiBjeT0iNDEuNSIgcj0iMi40IiBmaWxsPSIjZmZjOTRkIi8+PC9nPjwvZGVmcz48cmVjdCB3aWR0aD0iNDgiIGhlaWdodD0iNDgiIHJ4PSIxMiIgZmlsbD0idXJsKCNtd2lCZykiLz48cGF0aCBkPSJNMjQgN2wxNCA0LjVWMjNjMCA5LTYgMTUtMTQgMTguNUMxNiAzOCAxMCAzMiAxMCAyM1YxMS41eiIgZmlsbD0idXJsKCNtd2lTaCkiIHN0cm9rZT0iI2ZmYzk0ZCIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHVzZSBocmVmPSIjbXdpU3ciIHRyYW5zZm9ybT0icm90YXRlKDQ1IDI0IDI0KSIvPjx1c2UgaHJlZj0iI213aVN3IiB0cmFuc2Zvcm09InJvdGF0ZSgtNDUgMjQgMjQpIi8+PC9zdmc+
 // @grant        GM_addStyle
 // @grant        GM_setValue
 // @grant        GM_getValue
@@ -86,14 +86,12 @@ const DEFAULT_SETTINGS = {
   SIM_THEME: "follow",
   GAME_THEME: "dark",
   LOADOUT_BLOCK_WORDS: [],
-  LANGUAGE: "en",
-  SIM_AUTO_LOAD_BINDINGS: false
+  LANGUAGE: "en"
 };
 
 // 界面文案。默认英文，设置面板里可切到中文。{name} 这种占位符由 t() 替换。
 const I18N = {
   en: {
-    floatingBtn: "Loadout",
     floatingBtnTitle: "Loadout import (drag to move)",
     panelTitle: "Loadout Import",
     closePanel: "Close",
@@ -134,14 +132,12 @@ const I18N = {
     setReadOnlyIroncow: "Hide standard characters",
     setBlockTest: "Hide test server characters",
     setAutoRead: "Read character on entering the game",
-    setAutoLoadBindings: "Load bound slots when opening the panel",
     slotBoundTo: "Slot {slot}: {char} - {loadout}",
     slotNotBound: "Slot {slot}: not bound (import a loadout to bind it)",
     slotBindingMissing: "Slot {slot}: bound loadout no longer exists",
     unbind: "Unbind",
     unbindAll: "Clear all",
     bindingsCleared: "All slot bindings cleared",
-    loadedBound: "Loaded {n} bound slot(s)",
     setBlockWords: "Loadout name block words",
     blockWordsPlaceholder: "One block word per line, e.g.:\nGathering\nBoss",
     saveBlockWords: "Save",
@@ -176,6 +172,33 @@ const I18N = {
     partyStateNoLoadout: "no loadout",
     partyStateNoProfile: "no profile",
     partyStateStale: "loadout changed",
+    planetLoadouts: "Planet loadouts",
+    planetAllTiers: "All tiers",
+    planetHint: "Pick a planet and tier, then the loadout for each ironcow character. All tiers counts for every tier without its own config. The game's My Party page warns when a loadout doesn't match or nothing is configured.",
+    planetAdd: "Add config",
+    planetEditing: "Edit config",
+    planetEditBtn: "Edit",
+    planetFilled: "Filled in with the loadouts selected in the party. Save to keep them.",
+    planetLoadTitle: "Load this team, planet and tier into the simulator",
+    planetNew: "New",
+    planetSave: "Save",
+    planetDelete: "Delete",
+    planetPlanet: "Planet",
+    planetTier: "Tier",
+    planetSaved: "Saved: {title}",
+    planetPickOne: "Pick a loadout for at least one character",
+    planetEmpty: "No configs yet",
+    planetNotSet: "(not set)",
+    planetInherited: "(all tiers: {loadout})",
+    planetLoadoutGone: "loadout no longer exists",
+    planetNoChars: "No ironcow characters read yet: open the game once with each of them",
+    planetWrong: "{name}: should use \"{want}\", now \"{have}\"",
+    planetNone: "{name}: should use \"{want}\", no party loadout selected",
+    planetGone: "{name}: the loadout set here no longer exists, pick another",
+    planetUnset: "Not configured: {names}",
+    planetNoConfig: "Not configured",
+    planetOk: "Loadouts match",
+    planetEdit: "Set up",
     partyBannerHint: "Read what's missing on the game's party page (Read loadout / Read profile)",
     shrine_force: "Shrine of Force",
     shrine_tempo: "Shrine of Tempo",
@@ -183,7 +206,6 @@ const I18N = {
     shrine_scholar: "Shrine of Scholar"
   },
   zh: {
-    floatingBtn: "配装",
     floatingBtnTitle: "配装导入（可拖动）",
     panelTitle: "配装导入",
     closePanel: "关闭配装导入",
@@ -224,14 +246,12 @@ const I18N = {
     setReadOnlyIroncow: "屏蔽标准角色",
     setBlockTest: "屏蔽测试服角色",
     setAutoRead: "进入游戏时读取角色配置",
-    setAutoLoadBindings: "打开面板时自动载入各序号绑定的配装",
     slotBoundTo: "序号{slot}：{char} - {loadout}",
     slotNotBound: "序号{slot}：未绑定（导入一套配装即绑定）",
     slotBindingMissing: "序号{slot}：绑定的配装已不存在",
     unbind: "解除绑定",
     unbindAll: "全部清除",
     bindingsCleared: "已清除所有序号绑定",
-    loadedBound: "已载入 {n} 个绑定序号",
     setBlockWords: "配装名称屏蔽词",
     blockWordsPlaceholder: "每行一个屏蔽词，例如：\n采集\nBoss",
     saveBlockWords: "保存屏蔽词",
@@ -266,6 +286,33 @@ const I18N = {
     partyStateNoLoadout: "缺配装",
     partyStateNoProfile: "缺资料",
     partyStateStale: "配装已变更",
+    planetLoadouts: "星球配装",
+    planetAllTiers: "所有难度",
+    planetHint: "选星球和难度，再给每个铁牛角色指定配装。难度选“所有难度”时，对没有单独配置的难度都生效。游戏的“我的队伍”页会在配装不符或没有配置时警告。",
+    planetAdd: "新增配置",
+    planetEditing: "修改配置",
+    planetEditBtn: "修改",
+    planetFilled: "已填入队伍当前选择的配装，点保存生效",
+    planetLoadTitle: "把这支队伍、星球和难度载入模拟器",
+    planetNew: "新增",
+    planetSave: "保存",
+    planetDelete: "删除",
+    planetPlanet: "星球",
+    planetTier: "难度",
+    planetSaved: "已保存：{title}",
+    planetPickOne: "请至少给一个角色选择配装",
+    planetEmpty: "还没有配置",
+    planetNotSet: "（未设置）",
+    planetInherited: "（同所有难度：{loadout}）",
+    planetLoadoutGone: "配装已不存在",
+    planetNoChars: "还没有读取过铁牛角色：请先用各角色打开一次游戏",
+    planetWrong: "{name}：应使用「{want}」，当前是「{have}」",
+    planetNone: "{name}：应使用「{want}」，当前没有选择组队配装",
+    planetGone: "{name}：设置的配装已不存在，请重新设置",
+    planetUnset: "未配置：{names}",
+    planetNoConfig: "未配置",
+    planetOk: "配装正确",
+    planetEdit: "设置",
     partyBannerHint: "缺的数据请到游戏组队页点「读取配装」「读取资料」",
     shrine_force: "力量神龛",
     shrine_tempo: "节奏神龛",
@@ -289,6 +336,8 @@ function t(key, vars) {
 function applyLanguage() {
   applyStaticTexts();
   window.__mwi_panel?.refresh?.();
+  if (IS_MILKY) schedulePartyTick();
+  renderPlanetPresets();
 }
 
 // 静态文案挂 data-mwi-i18n（文本）、data-mwi-i18n-title（title）、
@@ -303,8 +352,9 @@ function applyStaticTexts(scope = document) {
 GM_addStyle(`
 .mwi-ui { box-sizing: border-box; font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto; user-select: none !important; }
 #mwi-floating-btn, #mwi-panel, #mwi-panel * { -webkit-user-select:none !important; -moz-user-select:none !important; user-select:none !important; }
-#mwi-floating-btn{position:fixed;left:12px;top:25%;z-index:2147483647;min-width:44px;height:33px;padding:0 10px;white-space:nowrap;touch-action:none;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:grab;transition:box-shadow .18s,transform .12s;font-weight:700}
-#mwi-floating-btn.round{border-radius:50%}
+#mwi-floating-btn{position:fixed;left:12px;top:25%;z-index:2147483647;width:40px;height:40px;touch-action:none;border-radius:10px;cursor:grab;box-shadow:0 3px 10px rgba(0,0,0,0.35);transition:box-shadow .18s,filter .18s}
+#mwi-floating-btn:hover{box-shadow:0 0 0 2px #ffc94d,0 4px 14px rgba(0,0,0,0.45);filter:brightness(1.12)}
+#mwi-floating-btn svg{display:block;width:100%;height:100%;pointer-events:none}
 #mwi-panel{position:fixed;left:60px;top:24%;width:360px;max-height:560px;overflow:auto;z-index:2147483646;border-radius:12px;padding:12px;display:none;flex-direction:column;gap:8px;box-shadow:0 18px 38px rgba(0,0,0,0.25);border:1px solid var(--mwi-panel-border);font-size:14px}
 #mwi-panel-drag-handle{cursor:grab;touch-action:none}
 .mwi-row{display:flex;flex-wrap:wrap;gap:8px}
@@ -343,12 +393,9 @@ GM_addStyle(`
   --mwi-accent:#ffca7a;
   --mwi-danger:#c0392b;
   --mwi-panel-border:rgba(0,0,0,0.06);
-  --mwi-floating-bg: linear-gradient(180deg,#f5f5f7,#e8eaed);
-  --mwi-floating-border: rgba(0,0,0,0.08);
   --mwi-btn-border: rgba(0,0,0,0.1);
 }
 :root.mwi-theme-light #mwi-panel, :root.mwi-theme-light #mwi-settings-modal { background:var(--mwi-bg); color:var(--mwi-fg); border-color: var(--mwi-panel-border); }
-:root.mwi-theme-light #mwi-floating-btn { background: var(--mwi-floating-bg); color:var(--mwi-fg); border:1px solid var(--mwi-floating-border); }
 :root.mwi-theme-dark {
   --mwi-bg:#212121;
   --mwi-fg:#e8f0e8;
@@ -358,12 +405,9 @@ GM_addStyle(`
   --mwi-accent:#3f7f5f;
   --mwi-danger:#ff6b6b;
   --mwi-panel-border:rgba(255,255,255,0.1);
-  --mwi-floating-bg: linear-gradient(180deg,#333333,#212121);
-  --mwi-floating-border: rgba(255,255,255,0.1);
   --mwi-btn-border: rgba(255,255,255,0.15);
 }
 :root.mwi-theme-dark #mwi-panel, :root.mwi-theme-dark #mwi-settings-modal { background:var(--mwi-bg); color:var(--mwi-fg); border-color: var(--mwi-panel-border); }
-:root.mwi-theme-dark #mwi-floating-btn { background: var(--mwi-floating-bg); color:var(--mwi-fg); border:1px solid var(--mwi-floating-border); }
 :root.mwi-sim-scale #mwi-panel{transform-origin:top left}
 :root.mwi-sim-scale #mwi-floating-btn{transform-origin:top left}
 #mwi-settings-modal{position:fixed;left:12px;top:12px;transform-origin:top left;max-height:calc(100vh - 24px);overflow:auto;z-index:2147483650;width:520px;max-width:95%;background:#fff;border-radius:12px;padding:16px;box-shadow:0 22px 54px rgba(0,0,0,0.6);display:none;color:#111;transition:transform .2s ease;}
@@ -402,6 +446,42 @@ GM_addStyle(`
   box-shadow: none !important;
 }
 #mwi-panel-close{min-width:30px!important;width:30px!important;height:26px!important;padding:0!important}
+#mwi-panel h4,#mwi-panel .mwi-section-label{white-space:nowrap}
+#mwi-panel h4{overflow:hidden;text-overflow:ellipsis}
+#mwi-panel-drag-handle{gap:8px;padding-bottom:8px;border-bottom:1px solid var(--mwi-btn-border)}
+#mwi-role-last-saved{flex:1;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis}
+#mwi-char-row,#mwi-load-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#mwi-char-row>:not(.mwi-char-item),#mwi-load-row>:not(.mwi-item-btn){grid-column:1/-1}
+#mwi-panel .mwi-item-btn{min-width:0;background-color:transparent;color:inherit}
+#mwi-panel .mwi-item-btn.selected{background:var(--mwi-selected-bg,#e0efff);color:var(--mwi-selected-color,#111)}
+#mwi-panel #mwi-load-row .mwi-item-btn{display:block;line-height:30px;text-align:center}
+#mwi-panel .mwi-item-btn:hover,#mwi-panel .mwi-slot-btn:hover{transform:none;border-color:var(--mwi-accent,#69a8ff)}
+.mwi-char-item{position:relative;min-width:0}
+.mwi-char-item .mwi-item-btn{padding:0 20px 0 6px}
+.mwi-char-item .mwi-item-btn>div{overflow:hidden;text-overflow:ellipsis}
+.mwi-char-item .mwi-delete-btn{position:absolute;right:0;top:0;width:20px;line-height:32px;margin:0;text-align:center;font-size:11px !important;opacity:.55}
+.mwi-char-item .mwi-delete-btn:hover{opacity:1}
+#mwi-planet-open{flex-shrink:0;height:26px;padding:0 10px;font-size:12px;border-radius:8px}
+#mwi-panel-close{flex-shrink:0}
+#mwi-settings-modal{width:440px}
+#mwi-settings-modal .mwi-settings-row{padding:10px 4px;border-radius:0;border-bottom:1px solid var(--mwi-btn-border)}
+#mwi-settings-modal .mwi-settings-row:last-child{border-bottom:0}
+#mwi-settings-list{gap:0}
+#mwi-settings-modal .mwi-settings-row label{white-space:nowrap;margin:0}
+#mwi-settings-modal .mwi-settings-controls{min-width:0;justify-content:flex-end}
+#mwi-settings-modal .mwi-settings-controls>div{width:200px}
+#mwi-settings-modal input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#3f9f6f;cursor:pointer}
+#mwi-settings-modal input[type=range]{width:100%;accent-color:#3f9f6f}
+#mwi-settings-modal select,#mwi-settings-modal textarea{border-radius:6px;border:1px solid var(--mwi-btn-border);background:var(--mwi-bg,#212121);color:inherit;font-size:13px !important}
+#mwi-settings-modal select{width:200px;height:30px;padding:0 6px}
+#mwi-settings-modal textarea{padding:6px 8px}
+#mwi-settings-modal .mwi-item-btn{background:transparent;color:inherit;border-color:var(--mwi-accent,#69a8ff)}
+#mwi-planet-modal .mwi-pl-form > b{font-size:14px}
+#mwi-planet-modal .mwi-party-btn{font-size:12px;padding:3px 10px;border-radius:6px}
+#mwi-planet-modal .mwi-pl-actions .mwi-party-btn:first-child{background:#3f7f5f;border-color:#3f7f5f;color:#fff}
+#mwi-planet-modal th{white-space:nowrap;color:var(--mwi-muted,#888);font-size:12px}
+#mwi-planet-modal tbody tr:last-child td{border-bottom:0}
+#mwi-planet-presets .mwi-party-btn{font-size:12px;padding:2px 8px;border-radius:6px}
 #mwi-block-words{width:100%;min-height:72px;resize:vertical;box-sizing:border-box}
 #mwi-party-tools-row{position:relative;margin:4px 0 6px}
 #mwi-party-tools-row .mwi-party-tools{position:absolute;top:0;box-sizing:border-box;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;padding:0 2px}
@@ -414,7 +494,33 @@ GM_addStyle(`
 .mwi-party-btn.done{border-color:#4caf50}
 .mwi-party-btn.stale{border-color:#e0a030}
 .mwi-party-btn.copy{background:#3f7f5f;border-color:#4caf50;color:#fff}
-#mwi-party-banner{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:4px 0 8px;padding:8px 12px;border-radius:8px;background:#ffe066;color:#3a2f00;border:1px solid #d4b106;font-size:14px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#mwi-planet-check{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:4px 0;padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);font-size:13px;line-height:1.4}
+#mwi-planet-check .mwi-pc-title{font-weight:700}
+#mwi-planet-check.ok{border-color:#4caf50}
+#mwi-planet-check.warn{background:#7a2318;border-color:#ff6b6b;color:#fff}
+#mwi-planet-check.warn .mwi-pc-bad{font-weight:700}
+#mwi-planet-presets{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;padding:8px 12px;border-radius:8px;border:1px solid var(--mwi-panel-border);background:var(--mwi-bg,#212121);color:var(--mwi-fg,#e8f0e8);font-size:13px}
+#mwi-planet-presets .mwi-pp-planet{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#mwi-planet-presets .mwi-party-btn,#mwi-planet-modal .mwi-party-btn,#mwi-planet-open{background:transparent;color:inherit;border:1px solid var(--mwi-accent,#69a8ff)}
+#mwi-planet-presets .mwi-party-btn:hover,#mwi-planet-modal .mwi-party-btn:hover,#mwi-planet-open:hover{background:var(--mwi-selected-bg);color:var(--mwi-selected-color)}
+#mwi-planet-modal{position:fixed;left:50%;top:5vh;transform:translateX(-50%);max-height:90vh;overflow:auto;z-index:2147483650;width:680px;max-width:95%;border-radius:12px;padding:16px;box-shadow:0 22px 54px rgba(0,0,0,0.6);background:var(--mwi-bg,#212121);color:var(--mwi-fg,#e8f0e8);border:1px solid var(--mwi-panel-border)}
+#mwi-planet-modal .mwi-pl-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#mwi-planet-modal .mwi-pl-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin:10px 0;padding:10px;border:1px solid var(--mwi-btn-border);border-radius:8px}
+#mwi-planet-modal .mwi-pl-form > b,#mwi-planet-modal .mwi-pl-actions{grid-column:1/-1}
+#mwi-planet-modal .mwi-pl-actions{display:flex;align-items:center;gap:8px}
+#mwi-planet-modal label{display:block;font-size:12px}
+#mwi-planet-modal select{display:block;width:100%;height:30px;margin-top:2px;border-radius:6px;border:1px solid var(--mwi-btn-border);background:var(--mwi-bg,#212121);color:inherit}
+#mwi-planet-modal table{width:100%;border-collapse:collapse;font-size:13px}
+#mwi-planet-modal th,#mwi-planet-modal td{padding:5px 6px;text-align:left;border-bottom:1px solid var(--mwi-btn-border)}
+#mwi-planet-modal tr.current td{background:rgba(76,175,80,.18)}
+#mwi-planet-modal td:last-child{text-align:right;white-space:nowrap}
+#mwi-planet-modal .gone{color:var(--mwi-danger,#ff6b6b)}
+#mwi-party-banner{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:8px 12px;border-radius:8px;background:#ffe066;color:#3a2f00;border:1px solid #d4b106;font-size:14px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#mwi-top-bars{display:flex;flex-direction:column;gap:8px;padding:8px 0}
+#mwi-top-bars:empty{display:none}
+/* 第一条给右上角固定的语言、补丁说明按钮让位；窄屏放不下，整体下移 */
+#mwi-top-bars>:first-child{margin-right:23rem}
+@media (max-width:767.98px){#mwi-top-bars{padding-top:3rem}#mwi-top-bars>:first-child{margin-right:0}}
 #mwi-party-banner .mwi-pb-label{font-weight:700}
 #mwi-party-banner .mwi-pb-member{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,0.55)}
 #mwi-party-banner .mwi-pb-member.ok{color:#1e6b2e}
@@ -422,6 +528,26 @@ GM_addStyle(`
 #mwi-party-banner .mwi-pb-load{padding:4px 12px;border-radius:6px;border:1px solid #8a6d00;background:#3a2f00;color:#ffe066;font-weight:700;cursor:pointer}
 #mwi-party-banner .mwi-pb-load:disabled{opacity:.5;cursor:not-allowed}
 #mwi-party-banner .mwi-pb-hint{font-size:12px;opacity:.8}
+/* “设置”打开窗口，不是载入按钮：不描边、靠右，和难度按钮区分开 */
+#mwi-planet-presets .mwi-planet-setup,#mwi-planet-check .mwi-planet-setup{margin-left:auto;border-color:transparent;background:transparent;color:inherit;opacity:.7}
+#mwi-planet-presets .mwi-planet-setup:hover,#mwi-planet-check .mwi-planet-setup:hover{opacity:1;border-color:transparent;background:rgba(128,128,128,0.2);color:inherit}
+#mwi-planet-check.warn .mwi-planet-setup{opacity:1;border-color:rgba(255,255,255,0.6)}
+/* 模拟器页的正文是 16px，插件的字跟着放大；游戏页不变 */
+:root.mwi-sim-scale :is(#mwi-planet-presets,#mwi-party-banner){font-size:16px}
+:root.mwi-sim-scale #mwi-planet-presets .mwi-party-btn{font-size:15px;padding:3px 10px}
+:root.mwi-sim-scale #mwi-party-banner .mwi-pb-hint{font-size:14px}
+:root.mwi-sim-scale :is(#mwi-panel,#mwi-settings-modal,#mwi-planet-modal) .mwi-title{font-size:18px !important}
+:root.mwi-sim-scale :is(#mwi-panel,#mwi-settings-modal) :is(.mwi-btn-text,label){font-size:15px !important}
+:root.mwi-sim-scale :is(#mwi-panel,#mwi-planet-modal) :is(.mwi-section-label,.mwi-small-muted),:root.mwi-sim-scale #mwi-slot-binding,:root.mwi-sim-scale #mwi-char-detail>summary,:root.mwi-sim-scale .mwi-detail-grid{font-size:14px !important}
+:root.mwi-sim-scale #mwi-panel .mwi-char-item .mwi-delete-btn{font-size:12px !important}
+:root.mwi-sim-scale #mwi-planet-open{font-size:14px;height:28px}
+:root.mwi-sim-scale #mwi-settings-modal :is(select,textarea){font-size:15px !important}
+:root.mwi-sim-scale #mwi-settings-modal{width:480px}
+:root.mwi-sim-scale #mwi-planet-modal{width:820px}
+:root.mwi-sim-scale #mwi-planet-modal :is(select,table,.mwi-pl-form > b){font-size:15px}
+:root.mwi-sim-scale #mwi-planet-modal :is(label,th,.mwi-party-btn){font-size:14px}
+:root.mwi-sim-scale #mwi-planet-modal select{height:34px}
+:root.mwi-sim-scale #mwi-planet-modal .mwi-pl-form{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
 `);
 
 async function getSettings() {
@@ -957,7 +1083,7 @@ async function importLoadoutToSimulator(data, slotNum, characterTriggerMap) {
 }
 
 // 模拟器页：每个序号记住上次导入的是哪个角色的哪套配装，存在模拟器域名的
-// localStorage 里（只有模拟器页用得到）。打开面板时按绑定把各序号一次性载入。
+// localStorage 里（只有模拟器页用得到）。
 const SLOT_BINDINGS_KEY = "mwiPluginSlotBindings";
 
 function loadSlotBindings() {
@@ -984,36 +1110,6 @@ function setInputValue(input, value) {
   input.value = value;
   input.dispatchEvent(new Event("input", { bubbles: true }));
   input.dispatchEvent(new Event("change", { bubbles: true }));
-}
-
-// 把所有能解析的绑定填进各自序号的导入框，然后只点一次导入：模拟器的组队导入会
-// 一次读完 5 个框。没绑定（或绑定已失效）的序号把框清空，模拟器对空框什么都不做，
-// 这样框里残留的旧内容不会被顺带导入。"全部玩家"框优先级更高，也得先清空。
-// 返回载入的序号数。
-async function loadBoundSlotsIntoSimulator() {
-  if (!IS_SIM) return 0;
-  const bindings = loadSlotBindings();
-  const all = await loadAllData();
-  let loaded = 0;
-  for (let slot = 1; slot <= 5; slot++) {
-    const hit = resolveSlotBinding(all, bindings[slot]);
-    const input = document.querySelector(`#inputSetGroupCombatplayer${slot}`);
-    if (!input) continue;
-    if (!hit) { setInputValue(input, ""); continue; }
-    const importData = convertLoadoutToImportFormat(hit.lo.data, hit.char.triggerMap || {});
-    setInputValue(input, JSON.stringify(importData || {}));
-    const tabLink = $(`#player${slot}-tab`);
-    if (tabLink && hit.lo.data?.characterName) tabLink.innerText = hit.lo.data.characterName;
-    loaded++;
-  }
-  if (!loaded) return 0;
-  const allInput = $("#inputSetGroupCombatAll");
-  if (allInput) setInputValue(allInput, "");
-  // 导入按钮按导入弹窗里当前激活的页签分流，单人页签会去读单人框。
-  const groupTab = $("#group-combat-tab");
-  if (groupTab && !groupTab.classList.contains("active")) groupTab.click();
-  setTimeout(() => $("#buttonImportSet")?.click(), 150);
-  return loaded;
 }
 
 // ---------------------------------------------------------------- 组队页：读取队友配装
@@ -1379,6 +1475,266 @@ async function refreshOwnCharacterForParty(st, selfMember) {
   await readAndSaveCurrentPageConfig();
 }
 
+// ---------- 星球配装：每个星球、每个难度指定各铁牛角色用哪套配装，组队页核对 ----------
+// { [星球 actionHrid]: { [难度 或 "all"]: { [角色 id]: 配装 id } } }
+const PLANET_LOADOUTS_KEY = "mwi_planet_loadouts_v1";
+const PLANET_TIERS = [0, 1, 2, 3, 4, 5];
+const PLANETS = [
+  ["smelly_planet", "Smelly Planet", "臭臭星球"],
+  ["swamp_planet", "Swamp Planet", "沼泽星球"],
+  ["aqua_planet", "Aqua Planet", "海洋星球"],
+  ["jungle_planet", "Jungle Planet", "丛林星球"],
+  ["gobo_planet", "Gobo Planet", "哥布林星球"],
+  ["planet_of_the_eyes", "Planet Of The Eyes", "眼球星球"],
+  ["sorcerers_tower", "Sorcerer's Tower", "巫师之塔"],
+  ["bear_with_it", "Bear With It", "熊熊星球"],
+  ["golem_cave", "Golem Cave", "魔像洞穴"],
+  ["twilight_zone", "Twilight Zone", "暮光之地"],
+  ["infernal_abyss", "Infernal Abyss", "地狱深渊"],
+  ["dragon_planet", "Dragon Planet", "巨龙星球"]
+].map(([id, en, zh]) => ({ hrid: "/actions/combat/" + id, en, zh }));
+
+async function loadPlanetLoadouts() { return safeJSONParse(await GM_getValue(PLANET_LOADOUTS_KEY, "{}"), {}) || {}; }
+
+// choices = { [角色 id]: 配装 id，空 = 清除 }，不提到的角色不动；choices 为 null 时删掉整条配置。
+// 每次都重新读一遍再改，免得盖掉别的标签页刚存的。
+async function savePlanetConfig(hrid, tier, choices) {
+  const rules = await loadPlanetLoadouts();
+  const byTier = (rules[hrid] ??= {});
+  const byChar = choices ? { ...byTier[tier], ...choices } : {};
+  for (const id of Object.keys(byChar)) if (!byChar[id]) delete byChar[id];
+  if (Object.keys(byChar).length) byTier[tier] = byChar; else delete byTier[tier];
+  if (!Object.keys(byTier).length) delete rules[hrid];
+  await GM_setValue(PLANET_LOADOUTS_KEY, JSON.stringify(rules));
+}
+
+function planetLoadoutFor(rules, hrid, tier, charId) {
+  return rules[hrid]?.[tier]?.[charId] ?? rules[hrid]?.all?.[charId] ?? null;
+}
+
+// 名字里不含设置里“屏蔽词”的配装。
+function unblockedLoadouts(loadouts, settings) {
+  const words = (settings.LOADOUT_BLOCK_WORDS || []).map(word => String(word).trim()).filter(Boolean);
+  return Object.values(loadouts).filter(lo => !words.some(word => String(lo.name || "").includes(word)));
+}
+
+function ironcowChars(all) {
+  return Object.entries(all || {}).filter(([, c]) => c?.characterMeta?.gameMode === "ironcow")
+    .map(([id, c]) => ({ id, name: c.characterMeta.name || "#" + id, loadouts: c.loadouts || {} }));
+}
+
+function planetConfigTitle(planet, tier) {
+  return `${planet[currentLang()]} ${tier === "all" ? t("planetAllTiers") : "T" + tier}`;
+}
+
+// 队伍当前星球的核对结果；不在星球上、或队里没有自己的铁牛角色时为 null。
+function checkPlanetLoadouts(rules, all, members, hrid, tier) {
+  const planet = PLANETS.find(p => p.hrid === hrid);
+  if (!planet) return null;
+  const bad = [], unset = [];
+  let checked = 0;
+  const chars = ironcowChars(all);
+  for (const m of members) {
+    const char = chars.find(c => c.id === String(m.characterID));
+    if (!char) continue;
+    checked++;
+    const name = m.name || char.name;
+    const wantId = planetLoadoutFor(rules, hrid, tier, char.id);
+    if (!wantId) { unset.push(name); continue; }
+    const want = char.loadouts[wantId]?.name;
+    if (want == null) bad.push(t("planetGone", { name }));
+    else if (!m.characterLoadoutID) bad.push(t("planetNone", { name, want }));
+    else if (String(m.characterLoadoutID) !== wantId) {
+      bad.push(t("planetWrong", { name, want, have: char.loadouts[m.characterLoadoutID]?.name || "#" + m.characterLoadoutID }));
+    }
+  }
+  if (!checked) return null;
+  // 一个都没配置时只说“未配置”，不逐个点名。
+  const missing = !unset.length ? "" : unset.length === checked ? t("planetNoConfig") : t("planetUnset", { names: unset.join(", ") });
+  return { title: planetConfigTitle(planet, tier), warnings: missing ? [...bad, missing] : bad };
+}
+
+// 组队卡片上方的一行：不符或没配置时红色警告，都对时绿框。内容没变就不动 DOM（DOM 变化会再触发 tick）。
+function renderPlanetCheck(result, hrid, tier) {
+  const box = partySlotsContainer();
+  let bar = document.getElementById("mwi-planet-check");
+  if (!box || !result) { bar?.remove(); return; }
+  if (!bar || bar.nextElementSibling !== box) {
+    bar?.remove();
+    bar = document.createElement("div");
+    bar.id = "mwi-planet-check";
+    box.insertAdjacentElement("beforebegin", bar);
+  }
+  const sig = JSON.stringify([result, hrid, tier, currentLang()]);
+  if (bar.dataset.sig === sig) return;
+  bar.dataset.sig = sig;
+  const { title, warnings } = result;
+  bar.className = "mwi-ui " + (warnings.length ? "warn" : "ok");
+  bar.replaceChildren();
+  const add = (cls, text) => {
+    const el = document.createElement("span");
+    el.className = cls;
+    el.textContent = text;
+    bar.appendChild(el);
+  };
+  add("mwi-pc-title", `${warnings.length ? "⚠ " : ""}${title}`);
+  warnings.forEach(text => add("mwi-pc-bad", text));
+  if (!warnings.length) add("mwi-pc-ok", "✓ " + t("planetOk"));
+  const edit = makePartyBtn("planet");
+  edit.classList.add("mwi-planet-setup");
+  edit.textContent = "⚙\uFE0E " + t("planetEdit");
+  // 点的时候再读队伍：换了配装但核对结果没变时，这一行不会重画。
+  edit.onclick = () => {
+    const members = partyMembersFrom(findGameNode()?.state?.partyInfo);
+    openPlanetModal(hrid, tier, Object.fromEntries(members.map(m => [String(m.characterID), m.characterLoadoutID])));
+  };
+  bar.appendChild(edit);
+}
+
+// 管理窗口：上面是新增/修改配置的表单，下面是已有配置的列表。从组队页打开时直接选好当前星球和难度，
+// 并填入队员当前选择的配装（current = { [角色 id]: 配装 id }），点保存才生效。
+let refreshPlanetList = null; // 窗口开着时用来重画列表
+
+async function openPlanetModal(hrid = PLANETS[0].hrid, tier = "all", current = null) {
+  const [all, settings] = await Promise.all([loadAllData(), getSettings()]);
+  let rules = await loadPlanetLoadouts();
+  const chars = ironcowChars(all);
+  document.getElementById("mwi-planet-modal")?.remove();
+
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const button = (text, onclick) => {
+    const b = el("button", "mwi-party-btn", text);
+    b.type = "button";
+    b.onclick = onclick;
+    return b;
+  };
+  const nameOf = (c, id) => c.loadouts[id]?.name || t("planetLoadoutGone");
+
+  const modal = el("div", "mwi-ui");
+  modal.id = "mwi-planet-modal";
+  const closeModal = () => { modal.remove(); refreshPlanetList = null; };
+  const head = el("div", "mwi-pl-head");
+  const close = button("✕", closeModal);
+  close.title = t("closePanel");
+  head.append(el("b", "mwi-title", t("planetLoadouts")), close);
+  modal.append(head, el("div", "mwi-small-muted", t(chars.length ? "planetHint" : "planetNoChars")));
+
+  if (chars.length) {
+    const form = el("div", "mwi-pl-form");
+    const formTitle = el("b");
+    const field = (label, select) => {
+      const l = el("label", "", label);
+      l.appendChild(select);
+      return l;
+    };
+    const planetSelect = el("select"), tierSelect = el("select");
+    for (const p of PLANETS) planetSelect.add(new Option(p[currentLang()], p.hrid));
+    for (const v of ["all", ...PLANET_TIERS]) tierSelect.add(new Option(v === "all" ? t("planetAllTiers") : "T" + v, v));
+    const charSelects = chars.map(() => el("select"));
+    const deleteBtn = button(t("planetDelete"), () => remove(planetSelect.value, tierSelect.value));
+    const newBtn = button(t("planetNew"));
+    const actions = el("div", "mwi-pl-actions");
+    const status = el("span", "mwi-small-muted");
+    const table = el("table");
+
+    // 已配置的（或队伍里正选着的）那套即使被屏蔽或已删除也列出来，否则一保存就丢了。
+    const choose = (i, id) => {
+      const select = charSelects[i];
+      if (id && ![...select.options].some(o => o.value === id)) select.add(new Option(nameOf(chars[i], id), id));
+      select.value = id;
+    };
+    // 表单显示某个星球 + 难度的配置；blank = 不带出已有内容的下一条空配置。
+    const showConfig = (planetHrid, tierValue, blank = false) => {
+      if (blank) {
+        const free = PLANETS.find(p => !rules[p.hrid]);
+        if (free) planetHrid = free.hrid;
+      }
+      planetSelect.value = planetHrid;
+      tierSelect.value = String(tierValue);
+      const own = rules[planetHrid]?.[tierValue];
+      const inherited = tierSelect.value === "all" ? null : rules[planetHrid]?.all;
+      formTitle.textContent = t(own ? "planetEditing" : "planetAdd");
+      deleteBtn.style.display = newBtn.style.display = own ? "" : "none";
+      status.textContent = "";
+      chars.forEach((c, i) => {
+        const select = charSelects[i], id = own?.[c.id] || "";
+        select.replaceChildren(new Option(inherited?.[c.id] ? t("planetInherited", { loadout: nameOf(c, inherited[c.id]) }) : t("planetNotSet"), ""));
+        for (const lo of unblockedLoadouts(c.loadouts, settings)) select.add(new Option(lo.name || "#" + lo.id, String(lo.id)));
+        choose(i, id);
+      });
+    };
+
+    const renderList = () => {
+      table.replaceChildren();
+      table.createTHead().insertRow().append(el("th", "", t("planetPlanet")), el("th", "", t("planetTier")), ...chars.map(c => el("th", "", c.name)), el("th"));
+      const body = table.createTBody();
+      for (const p of PLANETS) for (const v of ["all", ...PLANET_TIERS]) {
+        const config = rules[p.hrid]?.[v];
+        if (!config) continue;
+        const row = body.insertRow();
+        if (p.hrid === planetSelect.value && String(v) === tierSelect.value) row.className = "current";
+        row.append(el("td", "", p[currentLang()]), el("td", "", v === "all" ? t("planetAllTiers") : "T" + v));
+        for (const c of chars) {
+          const id = config[c.id];
+          row.append(el("td", id && !c.loadouts[id] ? "gone" : "", id ? nameOf(c, id) : "—"));
+        }
+        const cell = row.insertCell();
+        cell.append(button(t("planetEditBtn"), () => { show(p.hrid, v); modal.scrollTop = 0; }), " ", button(t("planetDelete"), () => remove(p.hrid, v)));
+      }
+      if (!body.rows.length) {
+        const cell = body.insertRow().insertCell();
+        cell.colSpan = chars.length + 3;
+        cell.textContent = t("planetEmpty");
+      }
+    };
+    const show = (...args) => { showConfig(...args); renderList(); };
+    const reload = async () => { rules = await loadPlanetLoadouts(); renderList(); };
+    const remove = async (planetHrid, tierValue) => {
+      await savePlanetConfig(planetHrid, tierValue, null);
+      await reload();
+      if (planetHrid === planetSelect.value && String(tierValue) === tierSelect.value) show(planetHrid, tierValue);
+      if (IS_MILKY) schedulePartyTick();
+    };
+    const save = button(t("planetSave"), async () => {
+      const choices = Object.fromEntries(chars.map((c, i) => [c.id, charSelects[i].value]));
+      if (!Object.values(choices).some(Boolean)) { status.textContent = t("planetPickOne"); return; }
+      const planet = PLANETS.find(p => p.hrid === planetSelect.value), tierValue = tierSelect.value;
+      await savePlanetConfig(planet.hrid, tierValue, choices);
+      await reload();
+      show(planet.hrid, tierValue);
+      status.textContent = t("planetSaved", { title: planetConfigTitle(planet, tierValue) });
+      if (IS_MILKY) schedulePartyTick();
+    });
+    newBtn.onclick = () => show(PLANETS[0].hrid, "all", true);
+    planetSelect.onchange = tierSelect.onchange = () => show(planetSelect.value, tierSelect.value);
+
+    actions.append(save, deleteBtn, newBtn, status);
+    form.append(formTitle, field(t("planetPlanet"), planetSelect), field(t("planetTier"), tierSelect),
+      ...chars.map((c, i) => field(c.name, charSelects[i])), actions);
+    modal.append(form, table);
+    show(hrid, tier);
+    // 没选组队配装、或选的那套还没读到的角色，保留已有配置。
+    const fill = chars.map(c => c.loadouts[current?.[c.id]] ? String(current[c.id]) : "");
+    fill.forEach((id, i) => { if (id) choose(i, id); });
+    if (fill.some(Boolean)) status.textContent = t("planetFilled");
+    refreshPlanetList = reload;
+  }
+  // 游戏的快捷键别响应窗口里的按键。
+  modal.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Escape") closeModal(); });
+  document.body.appendChild(modal);
+}
+
+GM_addValueChangeListener(PLANET_LOADOUTS_KEY, () => {
+  refreshPlanetList?.();
+  if (IS_MILKY) schedulePartyTick();
+  renderPlanetPresets();
+});
+
 let partyTickTimer = null, partyTickRunning = false, partySnapshotSig = "";
 
 function schedulePartyTick() {
@@ -1428,8 +1784,15 @@ async function partyTick() {
     }
   }
 
-  if (visible) decoratePartyCards(slotsAll, selfId, await loadAllData());
-  else document.getElementById("mwi-party-tools-row")?.remove();
+  if (visible) {
+    const all = await loadAllData();
+    decoratePartyCards(slotsAll, selfId, all);
+    const hrid = st.partyInfo?.party?.actionHrid || "", tier = st.partyInfo?.party?.difficultyTier ?? 0;
+    renderPlanetCheck(checkPlanetLoadouts(await loadPlanetLoadouts(), all, members, hrid, tier), hrid, tier);
+  } else {
+    document.getElementById("mwi-party-tools-row")?.remove();
+    document.getElementById("mwi-planet-check")?.remove();
+  }
 }
 
 function startPartyWatcher() {
@@ -1441,15 +1804,15 @@ function startPartyWatcher() {
 
 // 模拟器页：按队伍顺序填模拟器的 1..5 号玩家，一次导入。缺数据的队员跳过并提示。
 // 和插件面板的序号绑定无关，不读也不改绑定。
-async function loadPartyIntoSimulator() {
-  const snap = partySnapshotCache;
+// 默认载入游戏里的队伍；也可以传一支按星球配装拼出来的（ownOnly：只用插件保存的那套配装）。
+async function loadPartyIntoSimulator(snap = partySnapshotCache) {
   if (!IS_SIM || !snap?.members?.length) { showToast(t("partyNone")); return 0; }
   const all = await loadAllData();
   const picked = {};
   const missing = [];
   snap.members.slice(0, 5).forEach((m, i) => {
     const r = partyMemberImport(all, m);
-    if (r) {
+    if (r && (!snap.ownOnly || r.source === "own")) {
       // 队伍的战斗区域写进每个人的数据（模拟器切换玩家页时按各自的 zone 设置区域）；
       // 模拟时长不带，用模拟器页上的。
       const data = { ...r.data };
@@ -1500,9 +1863,15 @@ function applyPartyZoneToSimulator(snap) {
     sel.value = String(value);
     sel.dispatchEvent(new Event("change", { bubbles: true }));
   };
-  const dungeonMode = on => {
-    const toggle = document.getElementById("simDungeonToggle");
+  const setToggle = (id, on) => {
+    const toggle = document.getElementById(id);
     if (toggle && toggle.checked !== on) { toggle.checked = on; toggle.dispatchEvent(new Event("change", { bubbles: true })); }
+  };
+  // “更多”里的批量模式（所有区域、迷宫等）开着时选的区域不起作用，所以都关掉。
+  // 不能用 click()：页面会拦住“关掉最后一个”的点击。
+  const dungeonMode = on => {
+    ["simAllZoneToggle", "simAllSoloToggle", "simLabyrinthToggle", "simAllLabyrinthsToggle"].forEach(id => setToggle(id, false));
+    setToggle("simDungeonToggle", on);
   };
   if (simHasOption("selectDungeon", hrid)) { dungeonMode(true); set("selectDungeon", hrid); }
   else if (simHasOption("selectZone", hrid)) { dungeonMode(false); set("selectZone", hrid); }
@@ -1522,6 +1891,20 @@ function partyMemberState(all, member, selfId) {
 
 const PARTY_STATE_TEXT = { ready: "partyStateReady", noLoadout: "partyStateNoLoadout", noProfile: "partyStateNoProfile", stale: "partyStateStale" };
 
+// 模拟器主页里放两条横幅（队伍、星球配装）的容器，在玩家页签上面：它们载入的是整支队伍。
+// 找不到页签那排就放页面最上面。
+function simTopBars() {
+  let box = document.getElementById("mwi-top-bars");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "mwi-top-bars";
+    const tabs = document.getElementById("topBar") || document.getElementById("playerTab");
+    if (tabs) tabs.before(box);
+    else document.body.prepend(box);
+  }
+  return box;
+}
+
 // 模拟器主页顶部的黄色横幅：队伍成员和各自的数据状态，点按钮载入整支队伍。
 // 有队伍快照就一直显示，没有关闭按钮。
 let partyBannerSeq = 0;
@@ -1537,10 +1920,7 @@ async function renderPartyBanner() {
     banner = document.createElement("div");
     banner.id = "mwi-party-banner";
     banner.className = "mwi-ui";
-    // 放在"黑暗模式"那排按钮下面的空位里；找不到就放页面最上面。
-    const anchor = document.getElementById("darkModeToggle")?.closest(".d-flex");
-    if (anchor) anchor.insertAdjacentElement("afterend", banner);
-    else document.body.prepend(banner);
+    simTopBars().prepend(banner);
   }
   const rows = snap.members.slice(0, 5).map(m => ({ m, state: partyMemberState(all, m, snap.selfId) }));
   const ready = rows.filter(r => r.state === "ready").length;
@@ -1573,6 +1953,51 @@ async function renderPartyBanner() {
   }
 }
 
+// 模拟器主页：每个配置过的星球一组难度按钮，点一下就载入队伍、星球和难度。
+// 有“所有难度”的配置时六个难度都列出来，否则只列单独配置过的。
+let planetPresetsSeq = 0;
+async function renderPlanetPresets() {
+  if (!IS_SIM_MAIN_PAGE || !document.body) return;
+  const seq = ++planetPresetsSeq;
+  const [all, rules] = await Promise.all([loadAllData(), loadPlanetLoadouts()]);
+  if (seq !== planetPresetsSeq) return;
+  const chars = ironcowChars(all);
+  let bar = document.getElementById("mwi-planet-presets");
+  if (!chars.length) { bar?.remove(); return; }
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "mwi-planet-presets";
+    bar.className = "mwi-ui";
+    simTopBars().append(bar);
+  }
+  const label = document.createElement("b");
+  label.textContent = t("planetLoadouts");
+  bar.replaceChildren(label);
+  for (const planet of PLANETS) {
+    const config = rules[planet.hrid];
+    if (!config) continue;
+    const group = document.createElement("span");
+    group.className = "mwi-pp-planet";
+    group.append(planet[currentLang()]);
+    for (const tier of PLANET_TIERS) {
+      if (!config.all && !config[tier]) continue;
+      const members = chars.map(c => ({ characterID: c.id, name: c.name, characterLoadoutID: planetLoadoutFor(rules, planet.hrid, tier, c.id) }));
+      const b = makePartyBtn("preset");
+      b.textContent = "T" + tier;
+      b.title = [t("planetLoadTitle"), ...members.map((m, i) => `${m.name}: ${m.characterLoadoutID ? chars[i].loadouts[m.characterLoadoutID]?.name || t("planetLoadoutGone") : t("planetNotSet")}`)].join("\n");
+      b.onclick = () => loadPartyIntoSimulator({ members, actionHrid: planet.hrid, difficultyTier: tier, ownOnly: true });
+      group.appendChild(b);
+    }
+    bar.appendChild(group);
+  }
+  const edit = makePartyBtn("planet");
+  edit.classList.add("mwi-planet-setup");
+  edit.textContent = "⚙\uFE0E " + t("planetEdit");
+  edit.onclick = () => openPlanetModal();
+  bar.appendChild(edit);
+}
+
+GM_addValueChangeListener(STORAGE_KEY, () => renderPlanetPresets());
 GM_addValueChangeListener(PARTY_SHARED_KEY, async () => {
   await loadPartyCaches();
   if (IS_MILKY) schedulePartyTick();
@@ -1600,8 +2025,8 @@ function waitForGameReady(timeoutMs = 8000, interval = 300) {
 
 function constrainBtnToScreen(btn) {
   const btnRect = btn.getBoundingClientRect();
-  const btnWidth = btnRect.width || 44;
-  const btnHeight = btnRect.height || 33;
+  const btnWidth = btnRect.width || 40;
+  const btnHeight = btnRect.height || 40;
   const minOffset = 8;
   let newLeft = parseFloat(btn.style.left) || 0;
   let newTop = parseFloat(btn.style.top) || 0;
@@ -1673,6 +2098,9 @@ function positionPanelNearButton(btn, panel) {
   panel.style.top = `${Math.round(top)}px`;
 }
 
+// 悬浮按钮的图标：盾牌上交叉双剑。脚本头里的 @icon 是同一张图，改的时候一起改。
+const PLUGIN_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><linearGradient id="mwiBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b2a78"/><stop offset="1" stop-color="#0f8f8a"/></linearGradient><linearGradient id="mwiSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f63"/><stop offset="1" stop-color="#14344f"/></linearGradient><g id="mwiSw"><path d="M24 3l3 4v23h-6V7z" fill="#f4f8ff"/><path d="M24 3l3 4v23h-3z" fill="#a9bddb"/><path d="M17 30h14v3.4H17z" fill="#ffc94d"/><path d="M22.4 33.4h3.2V40h-3.2z" fill="#a8672a"/><circle cx="24" cy="41.5" r="2.4" fill="#ffc94d"/></g></defs><rect width="48" height="48" rx="12" fill="url(#mwiBg)"/><path d="M24 7l14 4.5V23c0 9-6 15-14 18.5C16 38 10 32 10 23V11.5z" fill="url(#mwiSh)" stroke="#ffc94d" stroke-width="2" stroke-linejoin="round"/><use href="#mwiSw" transform="rotate(45 24 24)"/><use href="#mwiSw" transform="rotate(-45 24 24)"/></svg>`;
+
 async function createFloatingUI() {
   if ($("#mwi-floating-btn")) return;
   const settings = await getSettings();
@@ -1680,7 +2108,7 @@ async function createFloatingUI() {
   const btn = document.createElement("div");
   btn.id = "mwi-floating-btn";
   btn.className = "mwi-ui";
-  btn.dataset.mwiI18n = "floatingBtn";
+  btn.innerHTML = PLUGIN_ICON;
   btn.dataset.mwiI18nTitle = "floatingBtnTitle";
   document.body.appendChild(btn);
   const panel = document.createElement("div");
@@ -1688,12 +2116,12 @@ async function createFloatingUI() {
   panel.className = "mwi-ui";
   panel.innerHTML = `
     <div id="mwi-panel-drag-handle" style="display:flex;justify-content:space-between;align-items:center">
-      <div style="display:flex;align-items:center;gap:8px">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0">
         <div id="s_mwi_settings_btn" class="mwi-ui" data-mwi-i18n-title="settings">⚙️</div>
         <h4 class="mwi-title" style="margin:0;" data-mwi-i18n="panelTitle"></h4>
-        <div id="mwi-role-last-saved" class="mwi-section-label mwi-small-muted"></div>
       </div>
       <div style="display:flex;align-items:center;gap:8px">
+        <button id="mwi-planet-open" class="mwi-party-btn" type="button" data-mwi-i18n="planetLoadouts"></button>
         <button id="mwi-panel-close" class="mwi-item-btn mwi-btn-text" data-mwi-i18n-title="closePanel">✕</button>
       </div>
     </div>
@@ -1706,6 +2134,7 @@ async function createFloatingUI() {
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
       <div class="mwi-section-label mwi-small-muted" data-mwi-i18n="character"></div>
+      <div id="mwi-role-last-saved" class="mwi-section-label mwi-small-muted"></div>
       <button id="mwi-refresh-btn" class="mwi-item-btn mwi-btn-text" data-mwi-i18n-title="refresh"><span class="mwi-refresh-icon">⟳</span></button>
     </div>
     <div class="mwi-row" id="mwi-char-row"></div>
@@ -1929,6 +2358,8 @@ async function createFloatingUI() {
     showToast(t("bindingsCleared"));
   });
 
+  $("#mwi-planet-open").addEventListener("click", () => openPlanetModal());
+
   panelCloseBtn.addEventListener("click", async () => {
     panel.style.display = "none";
     if (IS_SIM) await GM_setValue(KEY_SIM_PANEL_OPEN, "closed");
@@ -2006,7 +2437,8 @@ async function createFloatingUI() {
       return;
     }
     const ts = all[selectedCharacterId].lastSavedAt;
-    roleLastSavedEl.innerText = ts ? t("lastSynced", { time: new Date(ts).toLocaleString() }) : t("notRead");
+    roleLastSavedEl.innerText = ts ? t("lastSynced", { time: new Date(ts).toLocaleString(currentLang() === "zh" ? "zh-CN" : "en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) }) : t("notRead");
+    roleLastSavedEl.title = ts ? new Date(ts).toLocaleString() : "";
   }
 
   function detailGroup(title, rows, emptyText) {
@@ -2118,7 +2550,7 @@ async function createFloatingUI() {
       const meta = all[id].characterMeta || {};
       const name = meta.name || ("#" + id);
       const wrap = document.createElement("div");
-      wrap.style.display = "flex"; wrap.style.alignItems = "center"; wrap.style.gap = "6px";
+      wrap.className = "mwi-char-item";
       const b = document.createElement("div");
       b.className = "mwi-item-btn mwi-ui mwi-btn-text";
       if (id === selectedCharacterId) b.classList.add("selected");
@@ -2173,10 +2605,7 @@ async function createFloatingUI() {
     const slotBinding = IS_SIM ? loadSlotBindings()[selectedSlot] : null;
     const boundLoadout = slotBinding && String(slotBinding.charId) === String(selectedCharacterId)
       ? resolveSlotBinding(all, slotBinding)?.lo : null;
-    const blockedWords = (settings.LOADOUT_BLOCK_WORDS || []).map(word => String(word).trim()).filter(Boolean);
-    const visibleLoadouts = Object.values(char.loadouts).filter(lo =>
-      !blockedWords.some(word => String(lo.name || "").includes(word))
-    );
+    const visibleLoadouts = unblockedLoadouts(char.loadouts, settings);
     if (visibleLoadouts.length === 0) {
       loadRow.innerHTML = `<div class="mwi-section-label mwi-small-muted">${t("allBlocked")}</div>`;
       return;
@@ -2184,7 +2613,7 @@ async function createFloatingUI() {
     for (const lo of visibleLoadouts) {
       const b = document.createElement("div");
       b.className = "mwi-item-btn mwi-ui mwi-btn-text";
-      b.innerText = lo.name || ("#" + lo.id);
+      b.innerText = b.title = lo.name || ("#" + lo.id);
       if (lo === boundLoadout) b.classList.add("selected");
       b.onclick = async () => {
         if (!selectedCharacterId || !selectedSlot) return;
@@ -2318,10 +2747,6 @@ async function createFloatingUI() {
       positionPanelNearButton(btn, panel);
       if (IS_SIM) {
         await GM_setValue(KEY_SIM_PANEL_OPEN, "open");
-        if (window.__mwi_settings_cache.SIM_AUTO_LOAD_BINDINGS) {
-          const loaded = await loadBoundSlotsIntoSimulator();
-          if (loaded) showToast(t("loadedBound", { n: loaded }));
-        }
       }
     }
   });
@@ -2395,7 +2820,6 @@ function buildSettingsModal() {
     chkReadOnly: null,
     chkBlockTest: null,
     chkAutoRead: null,
-    chkAutoLoadBindings: null,
     simScaleInput: null,
     simScaleLabel: null,
     mwiScaleInput: null,
@@ -2469,18 +2893,6 @@ function buildSettingsModal() {
     };
     settingsControls.chkAutoRead = chkAutoRead;
     list.appendChild(row("setAutoRead", chkAutoRead));
-
-    if (IS_SIM) {
-      const chkAutoLoadBindings = document.createElement("input");
-      chkAutoLoadBindings.type = "checkbox";
-      chkAutoLoadBindings.checked = !!s.SIM_AUTO_LOAD_BINDINGS;
-      chkAutoLoadBindings.onchange = async () => {
-        window.__mwi_settings_cache.SIM_AUTO_LOAD_BINDINGS = chkAutoLoadBindings.checked;
-        await saveSettings(window.__mwi_settings_cache);
-      };
-      settingsControls.chkAutoLoadBindings = chkAutoLoadBindings;
-      list.appendChild(row("setAutoLoadBindings", chkAutoLoadBindings));
-    }
 
     const blockWordsWrap = document.createElement("div");
     const blockWordsInput = document.createElement("textarea");
@@ -2629,7 +3041,6 @@ function buildSettingsModal() {
       if (settingsControls.chkReadOnly) settingsControls.chkReadOnly.checked = freshSettings.READ_ONLY_IRONCOW;
       if (settingsControls.chkBlockTest) settingsControls.chkBlockTest.checked = !!freshSettings.BLOCK_TEST_SERVERS;
       if (settingsControls.chkAutoRead) settingsControls.chkAutoRead.checked = !!freshSettings.ENABLE_AUTO_READ_ON_ENTER;
-      if (settingsControls.chkAutoLoadBindings) settingsControls.chkAutoLoadBindings.checked = !!freshSettings.SIM_AUTO_LOAD_BINDINGS;
 
       if (IS_SIM && settingsControls.simScaleInput) {
         const savedScale = freshSettings.SIM_SCALE || 1.0;
@@ -2670,6 +3081,7 @@ async function main() {
     const s = await getSettings();
     window.__mwi_settings_cache = Object.assign({}, DEFAULT_SETTINGS, s);
     await createFloatingUI();
+    renderPlanetPresets();
     if (IS_MILKY) startPartyWatcher();
 
     currentScale = IS_SIM ? s.SIM_SCALE : s.MWI_SCALE;

@@ -56,8 +56,9 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
 - **Party snapshot:** `mwi_party_snapshot_v1` = `{ selfId, members: [{ characterID,
   characterLoadoutID, name }], actionHrid, difficultyTier, at }`, in party order, written on the game
   page whenever it changes. Leaving the party keeps the last one.
-- **Sim page:** a yellow banner (`#mwi-party-banner`) at the top of the main page, under the player tabs (after the
-  row with `#darkModeToggle`; page top if missing), not in the plugin panel. It lists every member with
+- **Sim page:** a yellow banner (`#mwi-party-banner`) at the top of the main page, above the player tabs (in
+  `#mwi-top-bars`, which the plugin puts before `#topBar`; page top if missing), because it loads the whole team. The
+  first bar leaves 23rem free on the right for the page's fixed corner buttons. It lists every member with
   loaded / no loadout / no profile / loadout changed, and **Load party (ready/total)** fills the sim's
   players 1–5 in party order through one bulk import; incomplete members are skipped with a toast.
   No member's set carries `simulationTime` (the page's duration stays). A regular zone is written into
@@ -80,3 +81,26 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
   `playerDataMap` itself only holds the player slots; exports without the two keys still load.
 - **Separate from slot bindings.** Load party only fills the sim's import inputs and clicks Import; it
   never reads or writes the plugin panel's slot bindings.
+
+## Planet loadouts (game party page check)
+
+- **Manage:** the "Planet loadouts" button in the plugin panel (game and sim page), or "Set up" in the check bar
+  (opens at the party's planet and tier, filled in with the loadouts selected in the party; nothing is stored until
+  Save), opens one window: a form to add or edit a config (planet, tier, then a
+  loadout per ironcow character this browser has read) and the list of saved configs. Picking a planet and tier
+  that already has a config loads it. "All tiers" counts for every tier without its own config, per character.
+  Dungeons are not included. The loadout lists leave out names with a block word from the settings, as the panel
+  does; one that is already configured or selected in the party stays listed, so saving can't drop it.
+- **Stored** in `mwi_planet_loadouts_v1` = `{ [actionHrid]: { [tier | "all"]: { [characterId]: loadoutId } } }`. By id,
+  so renaming a loadout keeps the choice; a deleted one shows as gone.
+- **Check:** a bar (`#mwi-planet-check`) above the party cards compares each of those characters in the party with
+  the loadout in their party slot, for the party's planet and tier. Red: wrong, none selected, gone, or not
+  configured. Green: all match. No bar in a dungeon or without such a character in the party. It only warns; it
+  never changes a loadout. The DOM is left alone while the result is the same, because a DOM change triggers the
+  next tick.
+- **Sim page:** a bar (`#mwi-planet-presets`) under the party banner has tier buttons for each configured planet: all
+  six with an "All tiers" config, else only the configured tiers. One click fills players 1-3 with the configured
+  loadouts, through the same import as Load party, and sets the planet and tier. Both turn off the batch modes under
+  "More" (all zones, labyrinths), which would win over the zone; set `checked` and fire `change`, because the page
+  blocks a click that would leave none of them on. Only the plugin's saved loadouts are used (`ownOnly`); a character without one is skipped with a toast.
+- Planet names are written in the script (`PLANETS`), as the game page offers no list: add new planets there.
