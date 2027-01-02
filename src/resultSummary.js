@@ -82,6 +82,13 @@ function labelled(className, i18nKey, value, level) {
     return box;
 }
 
+// Minutes per completed run, up to the last finished one; null without a completed run.
+export function dungeonRunMinutes(simResult) {
+    if (!(simResult.dungeonsCompleted > 0)) return null;
+    return (simResult.lastDungeonFinishTime || simResult.lastEncounterFinishTime || simResult.simulatedTime)
+        / ONE_HOUR * 60 / simResult.dungeonsCompleted;
+}
+
 // Dungeon runs completed and failed, and the hours they took: the label's text goes on with the hours.
 export function dungeonRuns(simResult) {
     return {

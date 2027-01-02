@@ -31,11 +31,21 @@ async function write(change) {
     });
 }
 
-// `summary`: { id, savedAt, zoneHrid, difficultyTier, isDungeon, eph, players }; `sim`: { setup, simResult }.
+// `summary`: { id, savedAt, zoneHrid, difficultyTier, isDungeon, eph, runMinutes (dungeons), players }; `sim`: { setup, simResult }.
 export function saveSim(summary, sim) {
     return write((summaries, sims) => {
         summaries.put(summary);
         sims.put({ id: summary.id, ...sim });
+    });
+}
+
+// Adds runMinutes to a dungeon's summary, calculated from its result. Leaves a save deleted meanwhile deleted.
+export async function fillRunMinutes(id, runMinutesOf) {
+    const sim = await loadSim(id);
+    return write((summaries) => {
+        summaries.get(id).onsuccess = ({ target: { result: summary } }) => {
+            if (summary) summaries.put({ ...summary, runMinutes: sim ? runMinutesOf(sim.simResult) : null });
+        };
     });
 }
 

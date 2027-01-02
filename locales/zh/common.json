@@ -251,7 +251,6 @@
         "dpsShare": "伤害占比",
         "outOfManaShort": "缺蓝时间",
         "encounters": "战斗次数/时",
-        "dungeons": "地下城/时",
         "runTime": "平均用时（分钟）",
         "dungeonRuns": "完成 / 失败",
         "dps": "DPS",

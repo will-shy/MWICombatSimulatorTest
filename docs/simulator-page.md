@@ -65,11 +65,12 @@ Layout rules for `index.html` / `src/main.js`.
   setup it was **started** with (`captureSimSetup`: group export, tab names, duration, moo pass, community
   buffs, scrolls), so later edits never mix in. Load restores both without re-running. Stored in IndexedDB
   `mwiSavedSims`, this browser only; the list reads only the summaries (zone, tier, EPH, players, time).
-  The list is grouped by planet (the zone's action category; dungeons are one group, last), planets in the
+  The list is grouped by planet (the zone's action category), then one group per dungeon, planets in the
   game's order; within a group, highest tier first, then newest first.
   The list is a collapsible sidebar on the left (`#savedSimsSidebar`), not a dialog; open or closed is kept in
   localStorage `savedSimsOpen`, and the sim on screen is outlined. Below 1200px it covers the page and starts closed.
-  Dungeons show clears/h in place of EPH, not the run time: older saves hold only that number. Labyrinth and all-zones runs can't be saved. A new sim setting
+  Dungeons show the average run time in place of EPH; saves from before that get it from their stored result the
+  first time the list is drawn. Labyrinth and all-zones runs can't be saved. A new sim setting
   belongs in `captureSimSetup` and `applySimSetup`. A save stands on its own: it doesn't need the loadout
   plugin or anything else in the browser.
 - **Shrine and labyrinth levels come only from the set** (import, share link, saved sim) or from typing them in.

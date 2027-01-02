@@ -35,11 +35,11 @@ import { attachTalismanPicker } from "./talismanPicker.js";
 import { playerAbilities } from "./combatsimulator/playerAbilities.js";
 import { combatScrolls } from "./combatScrolls.js";
 import { filterCombatStats, initCombatStatsPanel } from "./combatStatsPanel.js";
-import { damageOf, experienceOf, renderResultSummary } from "./resultSummary.js";
+import { damageOf, dungeonRunMinutes, experienceOf, renderResultSummary } from "./resultSummary.js";
 import { importSetToPlayerDTO } from "./combatsimulator/importSet.js";
 import { renderTeamPage } from "./teamPage.js";
 import { elementToPng } from "./elementImage.js";
-import { deleteSim, listSims, loadSim, saveSim } from "./savedSims.js";
+import { deleteSim, fillRunMinutes, listSims, loadSim, saveSim } from "./savedSims.js";
 
 import patchNote from "../patchNote.json";
 
@@ -2917,7 +2917,7 @@ function showKills(simResult, playerToDisplay) {
             newChildren.push(failedDungeonsRow);
         }
         encountersPerHour = (simResult.dungeonsCompleted / hoursSimulated).toFixed(1);
-        averageTime = simResult.dungeonsCompleted > 0 ? (hoursSimulated * 60 / simResult.dungeonsCompleted).toFixed(1) : "—";
+        averageTime = dungeonRunMinutes(simResult)?.toFixed(1) ?? "—";
         encountersRow = createRow(["col-md-6", "col-md-6 text-end"], ["Average Time", averageTime]);
         encountersRow.firstElementChild.setAttribute("data-i18n", "common:simulationResults.averageTime");
         if (simResult.minDungenonTime > 0) {
@@ -4969,6 +4969,7 @@ async function saveShownSim() {
             difficultyTier: Number(group.difficultyTier),
             isDungeon: !!currentSimResults.isDungeon,
             eph: resultSummaryInput.perHour,
+            ...(currentSimResults.isDungeon && { runMinutes: dungeonRunMinutes(currentSimResults) }),
             players: group.players.map((slot) => setup.names[slot]),
         }, { setup, simResult: currentSimResults });
         if (shownSimSetup === setup) shownSimId = id;
@@ -5007,15 +5008,16 @@ async function loadSavedSim(id) {
     }
 }
 
-// Planets in the game's order, dungeons as one group after them. Within a group: highest tier first, then
-// newest first.
-function groupSimsByPlanet(sims) {
+// Planets in the game's order, then one group per dungeon. Within a group: highest tier first, then newest
+// first. The keys are the translation keys of the headings.
+function groupSims(sims) {
     const zoneIndex = (sim) => actionDetailMap[sim.zoneHrid]?.sortIndex ?? Number.MAX_SAFE_INTEGER;
     const groups = new Map();
     for (const sim of [...sims].sort((a, b) => zoneIndex(a) - zoneIndex(b))) {
-        const planet = actionDetailMap[sim.zoneHrid]?.category ?? "";
-        if (!groups.has(planet)) groups.set(planet, []);
-        groups.get(planet).push(sim);
+        const planet = actionDetailMap[sim.zoneHrid]?.category;
+        const key = sim.isDungeon ? "actionNames." + sim.zoneHrid : planet ? "actionCategoryNames." + planet : "";
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(sim);
     }
     for (const group of groups.values()) {
         group.sort((a, b) => b.difficultyTier - a.difficultyTier || b.savedAt - a.savedAt);
@@ -5027,6 +5029,12 @@ async function renderSavedSims() {
     let sims = [];
     try {
         sims = await listSims();
+        // Saves from before the run time was kept in the list: take it from their results, once.
+        const missing = sims.filter((sim) => sim.isDungeon && sim.runMinutes === undefined);
+        if (missing.length > 0) {
+            for (const { id } of missing) await fillRunMinutes(id, dungeonRunMinutes);
+            sims = await listSims();
+        }
     } catch (err) {
         console.error("Listing the saved sims failed:", err);
         showToast(i18next.t("common:savedSims.loadFailed"), "error");
@@ -5054,9 +5062,9 @@ async function renderSavedSims() {
         };
 
         line("fw-bold", translated("actionNames." + sim.zoneHrid, actionDetailMap[sim.zoneHrid]?.name ?? sim.zoneHrid), " T" + sim.difficultyTier);
-        // A dungeon has no encounters per hour; its number is clears per hour.
-        line("", createElement("span", "saved-sim-eph", sim.eph.toFixed(1)), " ",
-            sim.isDungeon ? translated("common:resultSummary.dungeons") : "EPH");
+        // A dungeon has no encounters per hour; its number is the average run time.
+        line("", createElement("span", "saved-sim-eph", sim.isDungeon ? sim.runMinutes?.toFixed(1) ?? "—" : sim.eph.toFixed(1)), " ",
+            sim.isDungeon ? translated("common:resultSummary.runTime") : "EPH");
         line("small", sim.players.join(", "));
         line("small saved-sim-time", new Date(sim.savedAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" }));
         line("d-flex gap-2 mt-1",
@@ -5065,11 +5073,11 @@ async function renderSavedSims() {
         return item;
     };
 
-    document.getElementById("savedSimsList").replaceChildren(...[...groupSimsByPlanet(sims)].map(([planet, planetSims]) => {
+    document.getElementById("savedSimsList").replaceChildren(...[...groupSims(sims)].map(([headingKey, groupedSims]) => {
         const section = createElement("section", "saved-sim-planet");
         const heading = createElement("h6", "saved-sim-planet-name");
-        if (planet) heading.setAttribute("data-i18n", "actionCategoryNames." + planet);
-        section.append(heading, ...planetSims.map(simCard));
+        if (headingKey) heading.setAttribute("data-i18n", headingKey);
+        section.append(heading, ...groupedSims.map(simCard));
         return section;
     }));
     updateContent();
