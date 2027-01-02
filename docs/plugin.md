@@ -56,8 +56,8 @@ last part of `@version` on every change (Tampermonkey updates from the `prod` br
 - **Party snapshot:** `mwi_party_snapshot_v1` = `{ selfId, members: [{ characterID,
   characterLoadoutID, name }], actionHrid, difficultyTier, at }`, in party order, written on the game
   page whenever it changes. Leaving the party keeps the last one.
-- **Sim page:** a yellow banner (`#mwi-party-banner`) right after the main page's button row (the one
-  with `#darkModeToggle`; page top if missing), not in the plugin panel. It lists every member with
+- **Sim page:** a yellow banner (`#mwi-party-banner`) at the top of the main page, under the player tabs (after the
+  row with `#darkModeToggle`; page top if missing), not in the plugin panel. It lists every member with
   loaded / no loadout / no profile / loadout changed, and **Load party (ready/total)** fills the sim's
   players 1–5 in party order through one bulk import; incomplete members are skipped with a toast.
   No member's set carries `simulationTime` (the page's duration stays). A regular zone is written into

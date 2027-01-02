@@ -114,4 +114,4 @@ Layout rules for `index.html` / `src/main.js`.
   fallback (it would download both). `js/i18nInit.js` loads one language and fetches the other on switching.
 - **Userscripts read this page.** ICTime needs `#noRngDrops`, the `common:dropDetails` heading and the zh
   section titles; the loadout plugin puts its party banner after the row holding `#darkModeToggle`
-  (a hidden checkbox under the abilities, outside the floating controls; the button at the top right clicks it). Moving it moves the banner.
+  (a hidden checkbox between the player tabs and the panels, so the banner is at the top; the button at the top right clicks it). Moving it moves the banner.
