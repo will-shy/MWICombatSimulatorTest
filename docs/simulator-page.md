@@ -47,8 +47,12 @@ Layout rules for `index.html` / `src/main.js`.
   `btn-outline-secondary`. Start, Stop and the progress bar float over the left
   column (`#simControls`, sticky), so they are in reach at any scroll position. They sit at the bottom of the window,
   not at the top: the start dialog opens in the middle, a long mouse trip from the top (tried and reverted).
-- **Quick select buttons** (`src/quickSelect.js`) in the start dialog are filled in when they match what will run: a
-  zone or a dungeon, never both, and neither while an all-zones or labyrinth mode is on; plus the tier and duration.
+- **Start dialog** (`src/quickSelect.js`): a switch picks what to simulate, and only the rows of that mode show
+  (`data-mode`): Zone, Dungeon, or More for the rarely used all-zones, all-solos and labyrinth runs. The page's own
+  toggles hold the mode, since imports, saved sims and the loadout plugin set them, so keep `#simDungeonToggle`,
+  `#selectZone`, `#selectDungeon`, `#selectDifficulty`. Labyrinth upgrades live here too, as they only count in a
+  labyrinth. The start button names what will run. A hidden required input must be disabled: an invalid value in it
+  would block the start silently.
 - **Combat scrolls** in Select Players: the tick beside the heading sets every listed player, half ticked while only
   some have them.
 - **Progress bar:** opening the start dialog empties it, and so does starting a run. A single run shows the elapsed

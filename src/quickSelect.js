@@ -1,5 +1,5 @@
-// One-click buttons in the Simulation Settings dialog: zones, dungeons, difficulty, duration and
-// "select all players". Zones and dungeons come from the game data, so new ones get a button on
+// The Simulation Settings dialog: the switch for what to simulate (only the rows of that mode show), the text of
+// its start button, and one-click buttons for zones, dungeons, difficulty, duration and "select all players". Zones and dungeons come from the game data, so new ones get a button on
 // their own; a zone without a short label in the locale files shows its full name instead.
 // The buttons that match what will be simulated are filled in.
 
@@ -58,8 +58,9 @@ function setValue(element, value) {
     element.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-// Modes that win over a plain zone or dungeon when the sim starts; picking one by button clears them.
-const OVERRIDING_MODES = ["simAllZoneToggle", "simAllSoloToggle", "simLabyrinthToggle", "simAllLabyrinthsToggle"];
+// Rarely used, so together under "More".
+const MORE_TOGGLES = ["simAllZoneToggle", "simAllSoloToggle", "simLabyrinthToggle", "simAllLabyrinthsToggle"];
+const MODES = ["zone", "dungeon", "more"];
 
 function isChecked(id) {
     return document.getElementById(id).checked;
@@ -75,12 +76,85 @@ function highlightWhen(button, isSelected) {
 
 function highlight() {
     highlighters.forEach((fn) => fn());
+    labelStartButton();
 }
 
-function clearOverridingModes() {
-    for (const id of OVERRIDING_MODES) {
-        setChecked(document.getElementById(id), false);
+// The page's own toggles hold the mode. Those under "More" win over a dungeon, as in startSimulation (main.js).
+function currentMode() {
+    if (MORE_TOGGLES.some(isChecked)) return "more";
+    return isChecked("simDungeonToggle") ? "dungeon" : "zone";
+}
+
+// Who was ticked before the switch went to a dungeon; null if it was not the switch.
+let playersBeforeDungeon = null;
+
+// The page ticks all five players for a dungeon and none when leaving one. Coming back, tick who was ticked before.
+function setDungeon(on) {
+    const toggle = document.getElementById("simDungeonToggle");
+    if (toggle.checked === on) return;
+    const ticked = [...document.querySelectorAll(".player-checkbox:checked")].map((box) => box.id);
+    setChecked(toggle, on);
+    if (on) {
+        playersBeforeDungeon = ticked;
+        return;
     }
+    for (const id of playersBeforeDungeon ?? ticked) {
+        const box = document.getElementById(id);
+        setChecked(box, box.parentElement.style.display !== "none");
+    }
+}
+
+function setMode(mode) {
+    if (mode === currentMode()) return;
+    for (const id of MORE_TOGGLES) {
+        setChecked(document.getElementById(id), mode === "more" && id === "simAllZoneToggle");
+    }
+    setDungeon(mode === "dungeon");
+}
+
+function initModeSwitch() {
+    const group = document.getElementById("simModeSwitch");
+    for (const mode of MODES) {
+        const button = makeButton(() => setMode(mode));
+        button.classList.remove("btn-sm");
+        relabelers.push(() => { button.textContent = i18next.t("common:quickSelect.mode." + mode); });
+        highlightWhen(button, () => currentMode() === mode);
+        group.appendChild(button);
+    }
+    highlighters.push(() => {
+        const shown = [currentMode(), isChecked("simLabyrinthToggle") && "labyrinth"];
+        for (const row of document.querySelectorAll("#startSimulationModal [data-mode]")) {
+            row.hidden = !row.dataset.mode.split(" ").some((mode) => shown.includes(mode));
+        }
+        document.getElementById("labyrinthUpgradesPlayer").textContent =
+            document.querySelector("#playerTab .nav-link.active").textContent.trim();
+        // A disabled input is never invalid: a bad value in a hidden row must not block the start.
+        document.getElementById("inputRoomLevel").disabled = !isChecked("simLabyrinthToggle");
+    });
+
+    // All zones and all solos can run together, the others only alone. One always stays on.
+    const together = MORE_TOGGLES.slice(0, 2);
+    for (const id of MORE_TOGGLES) {
+        document.getElementById(id).addEventListener("click", (event) => {
+            if (!MORE_TOGGLES.some(isChecked)) {
+                event.preventDefault();
+            } else if (isChecked(id)) {
+                MORE_TOGGLES.filter((other) => other !== id && !(together.includes(id) && together.includes(other)))
+                    .forEach((other) => setChecked(document.getElementById(other), false));
+            }
+        });
+    }
+}
+
+// The start button says what it will run.
+function labelStartButton() {
+    const value = (id) => document.getElementById(id).value;
+    const mode = currentMode();
+    const what = isChecked("simLabyrinthToggle") ? `${i18next.t("monsterNames." + value("selectLabyrinth"))} ${value("inputRoomLevel")}`
+        : mode === "more" ? MORE_TOGGLES.filter(isChecked).map((id) => i18next.t("common:quickSelect.batch." + id)).join(" + ")
+        : `${fullName(actionDetailMap[value(mode === "dungeon" ? "selectDungeon" : "selectZone")] ?? {})} T${value("selectDifficulty")}`;
+    document.getElementById("buttonStartSimulation").textContent =
+        i18next.t("common:quickSelect.start", { what, hours: value("inputSimulationTime"), interpolation: { escapeValue: false } });
 }
 
 function initZoneButtons() {
@@ -88,17 +162,12 @@ function initZoneButtons() {
     const row = makeRow();
     for (const zone of planetZones()) {
         const slug = zone.hrid.split("/").pop();
-        const button = makeButton(() => {
-            setValue(zoneSelect, zone.hrid);
-            clearOverridingModes();
-            setChecked(document.getElementById("simDungeonToggle"), false);
-        });
+        const button = makeButton(() => setValue(zoneSelect, zone.hrid));
         relabelers.push(() => {
             button.textContent = i18next.t("common:quickSelect.zoneShort." + slug, { defaultValue: fullName(zone) });
             button.title = fullName(zone);
         });
-        highlightWhen(button, () => zoneSelect.value === zone.hrid
-            && !isChecked("simDungeonToggle") && !OVERRIDING_MODES.some(isChecked));
+        highlightWhen(button, () => zoneSelect.value === zone.hrid);
         row.appendChild(button);
     }
     zoneSelect.insertAdjacentElement("afterend", row);
@@ -108,15 +177,10 @@ function initDungeonButtons() {
     const dungeonSelect = document.getElementById("selectDungeon");
     const row = makeRow();
     dungeons().forEach((dungeon, index) => {
-        const button = makeButton(() => {
-            setValue(dungeonSelect, dungeon.hrid);
-            clearOverridingModes();
-            setChecked(document.getElementById("simDungeonToggle"), true);
-        });
+        const button = makeButton(() => setValue(dungeonSelect, dungeon.hrid));
         button.textContent = "D" + (index + 1);
         relabelers.push(() => { button.title = fullName(dungeon); });
-        highlightWhen(button, () => dungeonSelect.value === dungeon.hrid
-            && isChecked("simDungeonToggle") && !OVERRIDING_MODES.some(isChecked));
+        highlightWhen(button, () => dungeonSelect.value === dungeon.hrid);
         row.appendChild(button);
     });
     dungeonSelect.insertAdjacentElement("afterend", row);
@@ -134,10 +198,8 @@ function initDifficultyButtons() {
     });
     difficultySelect.insertAdjacentElement("afterend", row);
 
-    // The page disables T3+ options while Sim Dungeon is on; the buttons follow those options.
-    const sync = () => buttons.forEach((button, i) => { button.disabled = difficultySelect.options[i].disabled; });
-    document.getElementById("simDungeonToggle").addEventListener("change", () => setTimeout(sync));
-    sync();
+    // A dungeon has no T3+: the page disables those options.
+    highlighters.push(() => buttons.forEach((button, i) => { button.hidden = difficultySelect.options[i].disabled; }));
 }
 
 function initDurationButtons() {
@@ -181,9 +243,11 @@ function initSelectAllPlayers() {
 
 function relabel() {
     relabelers.forEach((fn) => fn());
+    highlight();
 }
 
 export function initQuickSelect() {
+    initModeSwitch();
     initZoneButtons();
     initDungeonButtons();
     initDifficultyButtons();
@@ -196,7 +260,7 @@ export function initQuickSelect() {
     for (const event of ["show.bs.modal", "change", "input"]) {
         modal.addEventListener(event, () => setTimeout(highlight));
     }
-    highlight();
+    modal.addEventListener("show.bs.modal", () => { playersBeforeDungeon = null; });
     // Translations load after this runs, and the language can be switched later.
     for (const event of ["initialized", "loaded", "languageChanged"]) {
         i18next.on(event, relabel);

@@ -304,13 +304,13 @@ const LEVELLED_BONUS_SECTIONS = [
     },
 ];
 
-// House / Achievements / Labyrinth / Shrines: as many equal columns (4, 2 or 1) as fit every label
-// unclipped, so Chinese gets one row and English two or four. Re-checked on resize and whenever a
+// House / Achievements / Shrines: as many equal columns (3, 2 or 1) as fit every label
+// unclipped, so Chinese gets one row and English may need more. Re-checked on resize and whenever a
 // label changes (the language is applied after this runs, and can be switched later).
 function fitBonusButtons() {
     const box = document.querySelector(".bonus-btns");
     if (!box) return;
-    for (const cols of [4, 2, 1]) {
+    for (const cols of [3, 2, 1]) {
         box.style.setProperty("--bonus-cols", cols);
         if (![...box.children].some((button) => button.scrollWidth > button.clientWidth)) break;
     }

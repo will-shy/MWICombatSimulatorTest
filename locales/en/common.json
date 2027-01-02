@@ -95,7 +95,6 @@
   "simAllZones": "Sim All Zones",
   "simAllSolos": "Sim All Solos",
   "selectSolo": "Select Solo Target",
-  "simDungeon": "Sim Dungeon",
   "simulationSettings": "Simulation Settings",
   "allZonesData": "All Zones Data",
   "simulateAllZonesResults": "Simulate All Zones Results",
@@ -108,6 +107,17 @@
   "import": "Import",
   "exportGroupSolo": "Export Group/Solo",
   "quickSelect": {
+    "mode": {
+      "zone": "Zone",
+      "dungeon": "Dungeon",
+      "more": "More"
+    },
+    "batch": {
+      "simAllZoneToggle": "All zones",
+      "simAllSoloToggle": "All solos",
+      "simAllLabyrinthsToggle": "All labyrinths"
+    },
+    "start": "Start: {{what}} · {{hours}}h",
     "zoneShort": {
       "smelly_planet": "Smelly",
       "swamp_planet": "Swamp",
@@ -165,7 +175,6 @@
   "simAllLabyrinths": "Sim All Labyrinths",
   "roomLevel": "Room Level",
   "labyrinthUpgrades": "Labyrinth Upgrades",
-  "labyrinthUpgradesShort": "Labyrinth",
   "pluginDownload": "Download plugin",
   "abilityGroups": {
     "heal": "Heal",
