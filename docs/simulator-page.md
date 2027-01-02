@@ -2,6 +2,10 @@
 
 Layout rules for `index.html` / `src/main.js`.
 
+- **Panels:** the page is grey and every section is a `.panel` on it, placed by `.page-grid` (setup, talismans and
+  stats, results) and `.setup-grid`. A new section gets its own panel. A panel's padding equals a Bootstrap
+  column's, so `.row`s inside line up; don't wrap its content in another column.
+
 - **Combat Stats** (`src/combatStatsPanel.js`): the rows stay in `index.html` with their
   `combatStat_*` ids and `main.js` fills them; the module moves them into four groups and hides rows
   that say nothing about the build. Hidden: a stat at its empty value (0; threat at its base 100), the
