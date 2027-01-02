@@ -149,7 +149,7 @@ function regenBreakdown(player, pool, sources) {
 // sources: [{ id, buffs }] - every permanent buff that applies, grouped by where it came from
 // (house rooms, shrines, labyrinth upgrades, achievements, drinks). `id` is opaque here and comes
 // back on the breakdown rows for the caller to label.
-function buildPlayer(dto, sources) {
+export function buildPlayer(dto, sources) {
     let player = Player.createFromDTO(structuredClone(dto));
 
     player.permanentBuffs = {};

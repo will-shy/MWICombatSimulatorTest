@@ -26,7 +26,8 @@ import achievementDetailMap from "./combatsimulator/data/achievementDetailMap.js
 import labyrinthUpgradeDetailMap from "./combatsimulator/data/labyrinthUpgradeDetailMap.json"
 import shrineDetailMap from "./combatsimulator/data/shrineDetailMap.json"
 
-import { computeRecoverStats, REGEN_TICK_SECONDS } from "./recoverStats.js";
+import { buildPlayer, computeRecoverStats, REGEN_TICK_SECONDS } from "./recoverStats.js";
+import { computeLevelPlan, formatXp, xpBetween } from "./levelPlan.js";
 import { createShareLink, hasSharedGroup, loadSharedGroup, showToast } from "./shareLink.js";
 import { initQuickSelect } from "./quickSelect.js";
 import { initAbilityPickers } from "./abilityPicker.js";
@@ -34,7 +35,8 @@ import { attachTalismanPicker } from "./talismanPicker.js";
 import { playerAbilities } from "./combatsimulator/playerAbilities.js";
 import { combatScrolls } from "./combatScrolls.js";
 import { filterCombatStats, initCombatStatsPanel } from "./combatStatsPanel.js";
-import { renderResultSummary } from "./resultSummary.js";
+import { damageOf, experienceOf, renderResultSummary } from "./resultSummary.js";
+import { importSetToPlayerDTO } from "./combatsimulator/importSet.js";
 import { renderTeamPage } from "./teamPage.js";
 import { elementToPng } from "./elementImage.js";
 import { deleteSim, listSims, loadSim, saveSim } from "./savedSims.js";
@@ -51,7 +53,6 @@ let simStartTime = 0;
 
 let worker = new Worker(new URL("worker.js", import.meta.url));
 let multiWorker = new Worker(new URL("multiWorker.js", import.meta.url));
-let workerPool = [];
 
 
 let player = new Player();
@@ -181,10 +182,6 @@ function onWorkerMessage(event) {
             break;
         case "simulation_progress":
             setProgress(event.data.progress);
-            // 实时更新图表
-            if (event.data.timeSeriesData && document.getElementById('hpMpVisualizationToggle').checked) {
-                updateChartsRealtime(event.data.timeSeriesData);
-            }
             break;
         case "simulation_error":
             resetProgress();
@@ -809,10 +806,10 @@ function changeEquipmentSetListener() {
 // Kept grouped by where each buff came from so the Recovery Stats panel can name the source of
 // every contribution; applyDisplayBuffs() just flattens them again. The player merges buffs of the
 // same type anyway, so grouping changes nothing about the resulting stats.
-function displayBuffSources() {
+function displayBuffSources(source = player) {
     let sources = [];
 
-    for (const [hrid, level] of Object.entries(player.shrines ?? {})) {
+    for (const [hrid, level] of Object.entries(source.shrines ?? {})) {
         if (shrineDetailMap[hrid] && level > 0) {
             sources.push({ id: { kind: "shrine", hrid, level }, buffs: new Shrine(hrid, Number(level)).buffs });
         }
@@ -821,7 +818,7 @@ function displayBuffSources() {
     let simLabyrinthToggle = document.getElementById("simLabyrinthToggle");
     let simAllLabyrinthsToggle = document.getElementById("simAllLabyrinthsToggle");
     if (simLabyrinthToggle?.checked || simAllLabyrinthsToggle?.checked) {
-        for (const [hrid, level] of Object.entries(player.labyrinthUpgrades ?? {})) {
+        for (const [hrid, level] of Object.entries(source.labyrinthUpgrades ?? {})) {
             if (labyrinthUpgradeDetailMap[hrid] && level > 0) {
                 sources.push({
                     id: { kind: "labyrinthUpgrade", hrid, level },
@@ -831,13 +828,13 @@ function displayBuffSources() {
         }
     }
 
-    for (const [hrid, level] of Object.entries(player.houseRooms ?? {})) {
+    for (const [hrid, level] of Object.entries(source.houseRooms ?? {})) {
         if (houseRoomDetailMap[hrid] && level > 0) {
             sources.push({ id: { kind: "houseRoom", hrid, level }, buffs: new HouseRoom(hrid, level).buffs });
         }
     }
 
-    sources.push({ id: { kind: "achievements" }, buffs: new Achievement(player.achievements ?? {}).buffs });
+    sources.push({ id: { kind: "achievements" }, buffs: new Achievement(source.achievements ?? {}).buffs });
 
     return sources;
 }
@@ -986,12 +983,40 @@ function updateCombatStatsUI() {
         element.innerHTML = value + "%";
     });
 
+    showRegenPerTick();
+
     // The styles this build attacks with: its weapon's, and those of its equipped damage abilities.
     const abilityStyles = abilities
         .flatMap((hrid) => abilityDetailMap[hrid]?.abilityEffects ?? [])
         .filter((effect) => effect.effectType === "/ability_effect_types/damage")
         .map((effect) => effect.combatStyleHrid);
     filterCombatStats(player.combatDetails.combatStats, [combatStyle, ...abilityStyles]);
+}
+
+// What a regen tick restores, under the regen rates, and the levels to one more point, under the Stamina and
+// Intelligence inputs. Like the Recovery Stats dialog both count the equipped drinks, which the rates don't.
+function showRegenPerTick() {
+    if (!i18next.isInitialized) return;
+    const t = (key, options) => i18next.t("common:recoverStats." + key, options);
+    const recover = computeRecoverStats(recoverStatsDTO(), displayBuffSources().concat(drinkBuffSources()));
+    for (const [skill, stat, pool] of [
+        ["stamina", "hpRegenPer10", recover.hitpoints],
+        ["intelligence", "mpRegenPer10", recover.manapoints],
+    ]) {
+        const element = document.getElementById("combatStat_" + stat);
+        const tick = document.createElement("span");
+        tick.className = "regen-tick";
+        tick.textContent = t("tickShort", { value: pool.perTick.toLocaleString() });
+        element.querySelector("span")?.remove();
+        element.append(tick);
+        element.title = t("tickShortTitle", { seconds: REGEN_TICK_SECONDS });
+
+        const hint = document.getElementById("levelHint_" + skill);
+        const next = pool.thresholds[0];
+        const xp = next && xpBetween(pool.level, next.level);
+        hint.textContent = next ? t("nextTick", { levels: next.levelsNeeded, value: next.perTick.toLocaleString() }) : "";
+        hint.title = xp ? t("nextTickTitle", { level: next.level, xp: formatXp(xp), seconds: REGEN_TICK_SECONDS }) : "";
+    }
 }
 
 // #endregion
@@ -1265,6 +1290,9 @@ function renderRecoverStats() {
 }
 
 function initRecoverStatsModal() {
+    // The texts can arrive after the first render.
+    ["initialized", "loaded", "languageChanged"].forEach((event) => i18next.on(event, showRegenPerTick));
+
     let modal = document.getElementById("recoverStatsModal");
     if (!modal) {
         return;
@@ -1297,6 +1325,131 @@ function updateLevels() {
         player[skill + "Level"] = Number(levelInput.value);
     });
     updateCombatLevel();
+}
+
+// The abilities in usable slots, as the simulation would get them.
+function usableAbilities() {
+    return abilities
+        .map((hrid, i) => ({ hrid, level: Number(document.getElementById("inputAbilityLevel_" + i)?.value) || 1, slot: i }))
+        .filter(({ hrid, slot }) => hrid && player.intelligenceLevel >= abilitySlotsLevelRequirementList[slot + 1]);
+}
+
+// The fight picked in the simulation dialog.
+function selectedFight() {
+    const value = (id) => document.getElementById(id).value;
+    const checked = (id) => document.getElementById(id).checked;
+    if (checked("simLabyrinthToggle") && value("selectLabyrinth")) {
+        return { labyrinthHrid: value("selectLabyrinth"), roomLevel: Number(value("inputRoomLevel")) };
+    }
+    return {
+        zoneHrid: value(checked("simDungeonToggle") ? "selectDungeon" : "selectZone"),
+        difficultyTier: Number(value("selectDifficulty")),
+    };
+}
+
+// A party member other than the one on screen, from its saved set, in the form computeLevelPlan takes.
+function savedPartyMember(slot) {
+    const set = importSetToPlayerDTO(JSON.parse(playerDataMap[slot]), "player" + slot);
+    const dto = {
+        ...set,
+        food: [null, null, null], drinks: [null, null, null], abilities: [null, null, null, null, null],
+        houseRooms: {}, achievements: {}, labyrinthUpgrades: {}, shrines: {},
+    };
+    const sources = displayBuffSources(set);
+    const { drinkSlots } = buildPlayer(dto, sources).combatDetails.combatStats;
+    for (const drink of set.drinks.slice(0, drinkSlots)) {
+        sources.push({ id: { kind: "drink", hrid: drink.hrid }, buffs: new Consumable(drink.hrid).buffs });
+    }
+    const usable = set.abilities.filter((ability, i) => set.intelligenceLevel >= abilitySlotsLevelRequirementList[i + 1]);
+    return { dto, sources, abilities: usable };
+}
+
+const LEVEL_PLAN_XP_KEY = "levelPlanXpPerHour";
+
+// The result on screen, if the shown player took part in it.
+function levelPlanResult() {
+    const result = currentSimResults;
+    return result?.experienceGained?.["player" + currentPlayerTabId] && result.simulatedTime > 0 ? result : null;
+}
+
+// The Level Plan dialog (see levelPlan.js), for the player on screen. Nothing is simulated: the fight, the party and
+// the XP/h come from the result on screen. Without one, the fight and party are those picked in the simulation dialog
+// and the XP/h is what was typed last.
+function renderLevelPlan() {
+    const t = (key, options) => i18next.t("common:levelPlan." + key, { interpolation: { escapeValue: false }, ...options });
+    const result = levelPlanResult();
+    const fight = !result ? selectedFight()
+        : result.isLabyrinth ? { labyrinthHrid: result.labyrinthName, roomLevel: result.roomLevel }
+        : { zoneHrid: result.zoneName, difficultyTier: result.difficultyTier };
+    const fightName = fight.labyrinthHrid
+        ? `${i18next.t("monsterNames." + fight.labyrinthHrid)} ${fight.roomLevel}`
+        : `${i18next.t("actionNames." + fight.zoneHrid)} T${fight.difficultyTier}`;
+
+    const shown = String(currentPlayerTabId);
+    const inFight = result
+        ? Object.keys(result.experienceGained).map((hrid) => hrid.replace("player", ""))
+        : [...document.querySelectorAll(".player-checkbox:checked")].map((box) => box.id.replace("player", ""));
+    const slots = [...new Set([...inFight, shown])].sort();
+    const members = slots.map((slot) => ({
+        ...(slot === shown
+            ? { dto: recoverStatsDTO(), sources: displayBuffSources().concat(drinkBuffSources()), abilities: usableAbilities() }
+            : savedPartyMember(slot)),
+        dps: result ? damageOf(result, "player" + slot) : 0,
+    }));
+    const xpPerHour = Number(document.getElementById("levelPlanXpPerHour").value) || 0;
+    const plan = computeLevelPlan(members, slots.indexOf(shown), fight, xpPerHour);
+    const inParty = members.length > 1;
+
+    const skillName = (skill) => i18next.t("skillNames./skills/" + skill);
+    const percent = (value, digits = 2) => "+" + (100 * value).toLocaleString([], { minimumFractionDigits: digits, maximumFractionDigits: digits }) + "%";
+    // The party's gain, and under it what comes from the player and what teammates get from a stronger aura. One more
+    // decimal there: the aura's part is so small that two would make it jump between equal levels.
+    const partyGain = (step) => percent(step.partyGain) + (step.auraGain >= 0.000005
+        ? `<div class="text-secondary small text-nowrap">${t("gainSplit", {
+            own: percent(step.partyGain - step.auraGain, 3), aura: percent(step.auraGain, 3) })}</div>` : "");
+    const hours = (value) => value === null ? "—" : value.toLocaleString([], { maximumFractionDigits: value < 10 ? 1 : 0 }) + "h";
+    // columns: [heading, cell of a row, right-aligned]
+    const table = (columns, rows) => {
+        const row = (tag, cells) => `<tr>${cells.map((cell, i) => `<${tag}${columns[i][2] ? ' class="text-end"' : ""}>${cell}</${tag}>`).join("")}</tr>`;
+        return rows.length ? `<table class="table table-sm"><thead>${row("th", columns.map(([heading]) => heading))}</thead>
+            <tbody>${rows.map((item, i) => row("td", columns.map(([, cell]) => cell(item, i)))).join("")}</tbody></table>` : "<p>—</p>";
+    };
+
+    document.getElementById("levelPlanBody").innerHTML = `
+        <p>${result ? t("fromResult", { fight: fightName }) : t("noResult", { fight: fightName })}</p>
+        <h6>${t("damageSection")}</h6>
+        ${table([
+            ["#", (step, i) => i + 1],
+            [t("level"), (step) => `${skillName(step.skill)} ${step.level}`],
+            [t("ownGain"), (step) => percent(step.ownGain), true],
+            ...(inParty ? [[t("partyGain"), partyGain, true]] : []),
+            [inParty ? t("partyTotal") : t("ownTotal"), (step) => percent(step.totalGain), true],
+            [t("xp"), (step) => formatXp(step.xp), true],
+            [t("reachedAfter"), (step) => hours(step.hours), true],
+        ], plan.steps)}
+        <h6>${t("regenSection")}</h6>
+        ${table([
+            [t("level"), (row) => `${skillName(row.skill)} ${row.level} → ${row.target} <span class="text-secondary">(+${row.target - row.level})</span>`],
+            [t("restores"), (row) => row.skill === "stamina" ? t("hpPerTick", { value: row.perTick }) : t("mpPerTick", { value: row.perTick })],
+            [t("xp"), (row) => formatXp(row.xp), true],
+            [t("hours"), (row) => hours(row.hours), true],
+        ], plan.regen)}
+        <div class="text-secondary small">${t("note")}</div>`;
+}
+
+function initLevelPlanModal() {
+    const input = document.getElementById("levelPlanXpPerHour");
+    document.getElementById("levelPlanModal").addEventListener("show.bs.modal", () => {
+        const result = levelPlanResult();
+        input.value = result
+            ? Math.round(experienceOf(result, "player" + currentPlayerTabId) / (result.simulatedTime / ONE_HOUR))
+            : localStorage.getItem(LEVEL_PLAN_XP_KEY) ?? "";
+        renderLevelPlan();
+    });
+    input.addEventListener("change", () => {
+        localStorage.setItem(LEVEL_PLAN_XP_KEY, input.value);
+        renderLevelPlan();
+    });
 }
 
 function calcCombatLevel(staminaLevel, intelligenceLevel, defenseLevel, attackLevel, meleeLevel, rangedLevel, magicLevel) {
@@ -2468,17 +2621,18 @@ function showSimulationResult(simResult) {
     showDamageDone(simResult, playerToDisplay);
     showDamageTaken(simResult, playerToDisplay);
     renderWipeEvents(simResult);
+    const wipeButton = document.getElementById("buttonWipeEvents");
+    const hasWipes = Boolean(simResult.wipeEvents?.length);
+    wipeButton.hidden = !(simResult.isDungeon && simResult.wipeEvents);
+    wipeButton.disabled = !hasWipes;
+    wipeButton.setAttribute("data-i18n", hasWipes ? "common:WipeEvents" : "common:noWipes");
+    wipeButton.textContent = i18next.t(wipeButton.getAttribute("data-i18n"));
     window.profit = window.revenue - window.expenses;
     document.getElementById('profitSpan').innerText = window.profit.toLocaleString();
     // The random-roll Profit row is no longer shown; only No RNG Profit is.
     window.noRngProfit = window.noRngRevenue - window.expenses;
     document.getElementById('noRngProfitSpan').innerText = window.noRngProfit.toLocaleString();
     showResultSummary();
-    
-    // 显示战斗图表
-    if (document.getElementById('hpMpVisualizationToggle').checked) {
-        renderCombatCharts(simResult);
-    }
 }
 
 function showAllSimulationResults(simResults) {
@@ -2526,340 +2680,6 @@ function showAllSimulationResults(simResults) {
         }
     }
 }
-
-// #region 战斗图表功能
-
-let combatCharts = {
-    hpChart: null,
-    mpChart: null
-};
-
-let lastUpdateTime = 0;
-const UPDATE_INTERVAL = 1000; // 每秒更新一次图表
-
-// 实时更新图表
-function updateChartsRealtime(timeSeriesData) {
-    // 节流：避免过于频繁的更新
-    const now = Date.now();
-    if (now - lastUpdateTime < UPDATE_INTERVAL) {
-        return;
-    }
-    lastUpdateTime = now;
-    
-    if (!timeSeriesData || !timeSeriesData.timestamps || timeSeriesData.timestamps.length === 0) {
-        return;
-    }
-    
-    // 显示图表容器
-    const container = document.getElementById('combatChartsContainer');
-    if (container) {
-        container.classList.remove('d-none');
-    }
-    
-    // 如果图表不存在，先创建
-    if (!combatCharts.hpChart || !combatCharts.mpChart) {
-        initializeRealtimeCharts();
-        // 等待下一次更新周期再更新数据
-        return;
-    }
-    
-    const timeLabels = timeSeriesData.timestamps.map(t => (t / ONE_SECOND).toFixed(1));
-    const playerIds = Object.keys(timeSeriesData.players);
-    
-    // 生成颜色方案
-    const colors = [
-        { border: 'rgb(75, 192, 192)', bg: 'rgba(75, 192, 192, 0.2)' },
-        { border: 'rgb(255, 99, 132)', bg: 'rgba(255, 99, 132, 0.2)' },
-        { border: 'rgb(54, 162, 235)', bg: 'rgba(54, 162, 235, 0.2)' },
-        { border: 'rgb(255, 206, 86)', bg: 'rgba(255, 206, 86, 0.2)' },
-        { border: 'rgb(153, 102, 255)', bg: 'rgba(153, 102, 255, 0.2)' }
-    ];
-    
-    // 重建datasets以确保完整更新
-    const hpDatasets = playerIds.map((playerId, index) => {
-        const playerData = timeSeriesData.players[playerId];
-        return {
-            label: playerId + ' HP',
-            data: playerData.hp,
-            borderColor: colors[index % colors.length].border,
-            backgroundColor: colors[index % colors.length].bg,
-            borderWidth: 2,
-            pointRadius: 0,
-            tension: 0.1
-        };
-    });
-    
-    const mpDatasets = playerIds.map((playerId, index) => {
-        const playerData = timeSeriesData.players[playerId];
-        return {
-            label: playerId + ' MP',
-            data: playerData.mp,
-            borderColor: colors[index % colors.length].border,
-            backgroundColor: colors[index % colors.length].bg,
-            borderWidth: 2,
-            pointRadius: 0,
-            tension: 0.1
-        };
-    });
-    
-    // 更新HP图表
-    combatCharts.hpChart.data.labels = timeLabels;
-    combatCharts.hpChart.data.datasets = hpDatasets;
-    combatCharts.hpChart.options.plugins.legend.display = true;
-    combatCharts.hpChart.options.plugins.title.text = i18next.t('common:Experiment.hpOverTime');
-    combatCharts.hpChart.update('none');
-    
-    // 更新MP图表
-    combatCharts.mpChart.data.labels = timeLabels;
-    combatCharts.mpChart.data.datasets = mpDatasets;
-    combatCharts.mpChart.options.plugins.legend.display = true;
-    combatCharts.mpChart.options.plugins.title.text = i18next.t('common:Experiment.mpOverTime');
-    combatCharts.mpChart.update('none');
-}
-
-function renderCombatCharts(simResult) {
-    // 显示图表容器
-    const container = document.getElementById('combatChartsContainer');
-    if (container) {
-        container.classList.remove('d-none');
-    }
-    
-    if (!simResult.timeSeriesData || !simResult.timeSeriesData.timestamps || simResult.timeSeriesData.timestamps.length === 0) {
-        // 显示空状态
-        showEmptyCharts();
-        return;
-    }
-    
-    const timeLabels = simResult.timeSeriesData.timestamps.map(t => (t / ONE_SECOND).toFixed(1));
-    
-    // 获取所有玩家
-    const playerIds = Object.keys(simResult.timeSeriesData.players);
-    
-    // 生成颜色方案
-    const colors = [
-        { border: 'rgb(75, 192, 192)', bg: 'rgba(75, 192, 192, 0.2)' },
-        { border: 'rgb(255, 99, 132)', bg: 'rgba(255, 99, 132, 0.2)' },
-        { border: 'rgb(54, 162, 235)', bg: 'rgba(54, 162, 235, 0.2)' },
-        { border: 'rgb(255, 206, 86)', bg: 'rgba(255, 206, 86, 0.2)' },
-        { border: 'rgb(153, 102, 255)', bg: 'rgba(153, 102, 255, 0.2)' }
-    ];
-    
-    // HP图表
-    destroyChart('hpChart');
-    const hpDatasets = playerIds.map((playerId, index) => {
-        const playerData = simResult.timeSeriesData.players[playerId];
-        return {
-            label: playerId + ' HP',
-            data: playerData.hp,
-            borderColor: colors[index % colors.length].border,
-            backgroundColor: colors[index % colors.length].bg,
-            borderWidth: 2,
-            pointRadius: 0,
-            tension: 0.1
-        };
-    });
-    
-    combatCharts.hpChart = new Chart(document.getElementById('hpChart'), {
-        type: 'line',
-        data: {
-            labels: timeLabels,
-            datasets: hpDatasets
-        },
-        options: getChartOptions(i18next.t('common:Experiment.hpOverTime'), i18next.t('common:Experiment.timeInSeconds'), 'HP')
-    });
-    
-    // MP图表
-    destroyChart('mpChart');
-    const mpDatasets = playerIds.map((playerId, index) => {
-        const playerData = simResult.timeSeriesData.players[playerId];
-        return {
-            label: playerId + ' MP',
-            data: playerData.mp,
-            borderColor: colors[index % colors.length].border,
-            backgroundColor: colors[index % colors.length].bg,
-            borderWidth: 2,
-            pointRadius: 0,
-            tension: 0.1
-        };
-    });
-    
-    combatCharts.mpChart = new Chart(document.getElementById('mpChart'), {
-        type: 'line',
-        data: {
-            labels: timeLabels,
-            datasets: mpDatasets
-        },
-        options: getChartOptions(i18next.t('common:Experiment.mpOverTime'), i18next.t('common:Experiment.timeInSeconds'), 'MP')
-    });
-}
-
-function destroyChart(chartName) {
-    if (combatCharts[chartName]) {
-        combatCharts[chartName].destroy();
-        combatCharts[chartName] = null;
-    }
-}
-
-function getChartOptions(title, xLabel, yLabel) {
-    return {
-        responsive: true,
-        maintainAspectRatio: true,
-        plugins: {
-            legend: {
-                display: true,
-                position: 'top',
-                labels: {
-                    color: '#eee',
-                    font: {
-                        size: 11
-                    }
-                }
-            },
-            title: {
-                display: true,
-                text: title,
-                color: '#eee',
-                font: {
-                    size: 14
-                }
-            }
-        },
-        scales: {
-            x: {
-                display: true,
-                title: {
-                    display: true,
-                    text: xLabel,
-                    color: '#eee'
-                },
-                ticks: {
-                    color: '#ccc',
-                    maxTicksLimit: 10
-                },
-                grid: {
-                    color: 'rgba(255, 255, 255, 0.1)'
-                }
-            },
-            y: {
-                display: true,
-                title: {
-                    display: true,
-                    text: yLabel,
-                    color: '#eee'
-                },
-                ticks: {
-                    color: '#ccc'
-                },
-                grid: {
-                    color: 'rgba(255, 255, 255, 0.1)'
-                }
-            }
-        },
-        interaction: {
-            intersect: false,
-            mode: 'index'
-        }
-    };
-}
-
-// 初始化实时图表（用于模拟过程中更新）
-function initializeRealtimeCharts() {
-    // 销毁现有图表
-    destroyChart('hpChart');
-    destroyChart('mpChart');
-    
-    const hpCanvas = document.getElementById('hpChart');
-    const mpCanvas = document.getElementById('mpChart');
-    
-    if (!hpCanvas || !mpCanvas) {
-        console.warn('图表canvas元素未找到');
-        return;
-    }
-    
-    // 显示等待状态
-    const emptyOptions = {
-        responsive: true,
-        maintainAspectRatio: true,
-        plugins: {
-            legend: { display: false },
-            title: {
-                display: true,
-                text: i18next.t('common:Experiment.waitingForData'),
-                color: '#888',
-                font: { size: 14 }
-            }
-        },
-        scales: {
-            x: {
-                display: true,
-                ticks: { color: '#555' },
-                grid: { color: 'rgba(255, 255, 255, 0.05)' }
-            },
-            y: {
-                display: true,
-                ticks: { color: '#555' },
-                grid: { color: 'rgba(255, 255, 255, 0.05)' }
-            }
-        }
-    };
-    
-    try {
-        combatCharts.hpChart = new Chart(hpCanvas, {
-            type: 'line',
-            data: { labels: [], datasets: [] },
-            options: emptyOptions
-        });
-        
-        combatCharts.mpChart = new Chart(mpCanvas, {
-            type: 'line',
-            data: { labels: [], datasets: [] },
-            options: emptyOptions
-        });
-    } catch (e) {
-        console.error('创建图表时出错:', e);
-    }
-}
-
-// 显示空图表状态
-function showEmptyCharts() {
-    initializeRealtimeCharts();
-}
-
-// 初始化HP/MP可视化开关事件
-function initHpMpVisualization() {
-    const toggle = document.getElementById('hpMpVisualizationToggle');
-    const container = document.getElementById('combatChartsContainer');
-
-    // The wasm combat kernel (worker.js) does not produce the HP/MP time series, so the charts stay
-    // off regardless of a previously saved preference; the toggle itself is hidden in index.html.
-    if (toggle) {
-        toggle.checked = false;
-        return;
-    }
-
-    const enableHpMpVisualization = localStorage.getItem('enableHpMpVisualization');
-    if (enableHpMpVisualization === 'true') {
-        toggle.checked = true;
-        container.classList.remove('d-none');
-        showEmptyCharts();
-    }
-    
-    if (toggle && container) {
-        toggle.addEventListener('change', function() {
-            if (this.checked) {
-                container.classList.remove('d-none');
-                showEmptyCharts();
-            } else {
-                container.classList.add('d-none');
-                destroyChart('hpChart');
-                destroyChart('mpChart');
-            }
-            localStorage.setItem('enableHpMpVisualization', this.checked);
-        });
-    }
-}
-
-// #endregion
 
 function manipulateSimResultsDataForDisplay(simResults) {
     let displaySimResults = [];
@@ -4129,10 +3949,6 @@ function initSimulationControls() {
         }
         multiWorker = new Worker(new URL("multiWorker.js", import.meta.url));
 
-        for (let worker of workerPool) {
-            worker.worker.terminate();
-        }
-
         buttonStartSimulation.disabled = false;
         buttonStopSimulation.style.display = 'none';
     });
@@ -4188,13 +4004,38 @@ function initCombatScrollToggles() {
 
     const firstRow = document.querySelector("#playerCheckBox .player-row");
     if (firstRow) {
-        const header = createElement("div", "player-row small text-muted");
+        const header = createElement("div", "player-row");
         const spacer = createElement("span", "flex-grow-1");
-        const title = createElement("span", "");
+        const title = createElement("label", "small text-muted");
+        title.htmlFor = "combatScrollsAll";
         title.setAttribute("data-i18n", "personalBuffs.combatScrolls");
         title.textContent = i18next.t("personalBuffs.combatScrolls", { defaultValue: "Combat scrolls" });
-        header.append(spacer, title);
+        // Ticks the scrolls of every player listed; half ticked while only some have them.
+        const all = createElement("input", "form-check-input combat-scrolls-toggle");
+        all.type = "checkbox";
+        all.id = "combatScrollsAll";
+        header.append(spacer, title, all);
         firstRow.before(header);
+
+        const listed = () => [1, 2, 3, 4, 5].map((slot) => document.getElementById("combatScrollsPlayer" + slot))
+            .filter((input) => input && input.parentElement.style.display !== "none");
+        const update = () => {
+            const inputs = listed();
+            const on = inputs.filter((input) => input.checked).length;
+            all.checked = on > 0 && on === inputs.length;
+            all.indeterminate = on > 0 && on < inputs.length;
+        };
+        all.addEventListener("change", () => {
+            const on = all.checked; // each change below updates the tick itself
+            for (const input of listed().filter((input) => input.checked !== on)) {
+                input.checked = on;
+                input.dispatchEvent(new Event("change"));
+            }
+        });
+        document.querySelectorAll("#playerCheckBox .combat-scrolls-toggle").forEach((input) => input.addEventListener("change", update));
+        // Imports and saved sims change the players listed and their ticks.
+        document.getElementById("startSimulationModal").addEventListener("show.bs.modal", () => setTimeout(update));
+        update();
     }
 }
 
@@ -4276,7 +4117,6 @@ function startSimulation(selectedPlayers) {
     if (document.getElementById("comDropToggle").checked) {
         extra.comDrop = Number(document.getElementById("comDropInput").value);
     }
-    extra.enableHpMpVisualization = document.getElementById("hpMpVisualizationToggle").checked;
 
     let simAllZonesToggle = document.getElementById("simAllZoneToggle");
     let simAllSoloToggle = document.getElementById("simAllSoloToggle");
@@ -4411,187 +4251,6 @@ function startSimulation(selectedPlayers) {
         multiWorker.postMessage(workerMessage);
     }
 }
-
-function parsePlayerJson(playerJson, hrid) {
-    let playerData = {
-        hrid: hrid,
-        food: [],
-        drinks: [],
-        abilities: [],
-        ...playerJson.player,
-        houseRooms: playerJson.houseRooms,
-        labyrinthUpgrades: playerJson.labyrinthUpgrades,
-        shrines: playerJson.shrines ?? shrineLevelsFromGuildShrine(playerJson.guildShrine),
-    };
-    playerData.equipment = {};
-    const triggerMap = playerJson.triggerMap;
-    ["head", "body", "legs", "feet", "hands", "off_hand", "pouch", "neck", "earrings", "ring", "back", "main_hand", "two_hand", "belt", "charm"].forEach((type) => {
-        let currentEquipment = playerJson.player.equipment.find(item => item.itemLocationHrid === "/item_locations/" + type);
-        if (currentEquipment){
-            playerData.equipment[`/equipment_types/${type}`] = new Equipment(currentEquipment.itemHrid, currentEquipment.enhancementLevel);
-        }
-    });
-
-    for (const foodHrid of playerJson.food["/action_types/combat"]) {
-        if (foodHrid.itemHrid === "") continue;
-        const food = new Consumable(foodHrid.itemHrid, triggerMap[foodHrid.itemHrid]);
-        playerData.food.push(food);
-    }
-    for (const drinkHrid of playerJson.drinks["/action_types/combat"]) {
-        if (drinkHrid.itemHrid === "") continue;
-        const drink = new Consumable(drinkHrid.itemHrid, triggerMap[drinkHrid.itemHrid]);
-        playerData.drinks.push(drink);
-    }
-    for (const ability of playerJson.abilities) {
-        if (ability.abilityHrid === "") continue;
-        const abilityLevel = Number(ability.level);
-        const abilityHrid = ability.abilityHrid;
-        if (abilityLevel > 0) {
-            const abilityObj = new Ability(abilityHrid, abilityLevel, triggerMap[abilityHrid]);
-            playerData.abilities.push(abilityObj);
-        }
-    }
-    const player = Player.createFromDTO(playerData)
-    player.updateCombatDetails();
-    player.houseRooms = playerJson.houseRooms;
-    player.achievements = playerJson.achievements ?? {};
-    return player;
-}
-// read JSON file to simulate
-document.getElementById("buttonUploadJSONSimulate").addEventListener("click", (event) => {
-    let extra = {};
-    extra.mooPass = document.getElementById("mooPassToggle").checked;
-    extra.comExp = 0;
-    if (document.getElementById("comExpToggle").checked) {
-        extra.comExp = Number(document.getElementById("comExpInput").value);
-    }
-    extra.comDrop = 0;
-    if (document.getElementById("comDropToggle").checked) {
-        extra.comDrop = Number(document.getElementById("comDropInput").value);
-    }
-
-    let fileInput = document.getElementById("inputUploadJSONSimulation");
-    let file = fileInput.files[0];
-    if (!file) {
-        alert("Please select a file to upload.");
-        return;
-    }
-
-    let reader = new FileReader();
-    reader.onload = function (event) {
-        let fileContent = event.target.result;
-        const jsonDataList = JSON.parse(fileContent);
-        try {
-            const simDataList = [];
-            for (const key in jsonDataList) {
-                if (jsonDataList[key].cases) {
-                    const cases = getProductCases(jsonDataList[key], jsonDataList[key].cases);
-                    simDataList.push(...cases);
-                } else {
-                    simDataList.push(jsonDataList[key]);
-                }
-            }
-            for (const key in simDataList) {
-                const jsonData = simDataList[key];
-                if (!jsonData || !jsonData.zone || !jsonData.players) {
-                    alert("Invalid JSON file format. Please ensure it contains a 'simulationResult' property.");
-                    return;
-                }
-                const playersToSim = Object.values(jsonData.players).map(
-                    (player, index) => parsePlayerJson(player, `player${index + 1}`)
-                );
-
-                let maxPlayerCombatLevel = 1.0;
-                for (let player of playersToSim) {
-                    player.combatLevel = calcCombatLevel(player.staminaLevel, player.intelligenceLevel, player.defenseLevel, player.attackLevel, player.meleeLevel, player.rangedLevel, player.magicLevel);
-                    maxPlayerCombatLevel = Math.max(maxPlayerCombatLevel, player.combatLevel);
-                }
-
-                for (let player of playersToSim) {
-                    if ((maxPlayerCombatLevel / player.combatLevel) > 1.2) {
-                        const maxDebuffOnLevelGap = 0.9;
-                        let levelPercent = Math.floor(((maxPlayerCombatLevel / player.combatLevel) - 1.2) * 100) / 100;
-                        player.debuffOnLevelGap = -1 * Math.min(maxDebuffOnLevelGap, 3 * levelPercent);
-                        console.log("player " + player.hrid + " debuff on level gap: " + player.debuffOnLevelGap * 100 + "% for " + (maxPlayerCombatLevel / player.combatLevel));
-                    }
-                    else {
-                        player.debuffOnLevelGap = 0;
-                    }
-                }
-
-                const simulationTimeLimit = (jsonData.simulationTimeLimit || 24) * ONE_HOUR;
-                const simName = jsonData.name || `Json ${key}`;
-                const zoneHrid = jsonData.zone;
-                if (zoneHrid === "all") {
-                    let targetHrids = {};
-
-                    if (simAllZonesToggle.checked) {
-                        Object.values(actionDetailMap)
-                            .filter(a =>
-                                a.type === "/action_types/combat" &&
-                                a.category !== "/action_categories/combat/dungeons" &&
-                                a.combatZoneInfo.fightInfo.randomSpawnInfo.maxSpawnCount > 1
-                            )
-                            .forEach(a => { targetHrids[a.hrid] = a; });
-                    }
-
-                    let simHrids = Object.values(targetHrids)
-                        .sort((a, b) => a.sortIndex - b.sortIndex)
-                        .map(action => {
-                            let result = [];
-                            for (let difficultyTier = 0; difficultyTier <= action.maxDifficulty; difficultyTier++) {
-                                result.push({ zoneHrid: action.hrid, difficultyTier: difficultyTier });
-                            }
-                            return result;
-                        })
-                        .flat();
-
-                    let workerMessage = {
-                        simulationName: simName,
-                        type: "start_simulation_all_zones",
-                        workerId: Math.floor(Math.random() * 1e9).toString(),
-                        players: playersToSim,
-                        zones: simHrids,
-                        simulationTimeLimit: simulationTimeLimit,
-                        extra : extra
-                    };
-                    const worker = new Worker(new URL("worker.js", import.meta.url)); 
-                    worker.onmessage = mainWorkerOnMessage;
-                    worker.postMessage(workerMessage);
-                    customAlert("Simulation task Created", "info")
-                    workerPool.push({
-                        workerId: workerMessage.workerId,
-                        worker: worker,
-                    });
-                } else {
-                    let difficultyTier = jsonData.difficultyTier || 0;
-                    let workerMessage = {
-                        simulationName: simName,
-                        type: "start_simulation",
-                        workerId: Math.floor(Math.random() * 1e9).toString(),
-                        players: playersToSim,
-                        zone: { zoneHrid: zoneHrid, difficultyTier: difficultyTier },
-                        simulationTimeLimit: simulationTimeLimit,
-                        extra : extra
-                    };
-                    const worker = new Worker(new URL("worker.js", import.meta.url)); 
-                    worker.onmessage = mainWorkerOnMessage;
-                    worker.postMessage(workerMessage);
-                    customAlert("Simulation task Created", "info")
-                    workerPool.push({
-                        workerId: workerMessage.workerId,
-                        worker: worker,
-                    });
-                }
-            }
-        } catch (error) {
-            // alert("Error parsing JSON file: " + error.message);
-            customAlert("Error parsing JSON file: " + error.message, "danger");
-        }
-    }
-    reader.readAsText(file);
-});
-
 
 // #endregion
 
@@ -6500,7 +6159,22 @@ darkModeToggle.addEventListener('change', () => {
         table.classList.toggle('table-striped');
     }
     localStorage.setItem('darkModeEnabled', darkModeToggle.checked);
+    updateDarkModeButton();
 });
+
+// The button at the top right that switches the hidden checkbox.
+const buttonDarkMode = document.getElementById("buttonDarkMode");
+function updateDarkModeButton() {
+    buttonDarkMode.textContent = darkModeToggle.checked ? "☀" : "☾";
+    buttonDarkMode.setAttribute("aria-pressed", String(darkModeToggle.checked));
+    if (i18next.isInitialized) {
+        buttonDarkMode.title = i18next.t("common:controls.darkMode");
+        buttonDarkMode.setAttribute("aria-label", buttonDarkMode.title);
+    }
+}
+buttonDarkMode.addEventListener("click", () => darkModeToggle.click());
+["initialized", "loaded", "languageChanged"].forEach((event) => i18next.on(event, updateDarkModeButton));
+updateDarkModeButton();
 
 function translationsReady() {
     if (i18next.isInitialized) return Promise.resolve();
@@ -6557,11 +6231,11 @@ initShareLink();
 initTeamPage();
 initSavedSims();
 initRecoverStatsModal();
+initLevelPlanModal();
 initDamageDoneTaken();
 initPatchNotes();
 initExtraBuffSection();
 initCombatStatsPanel();
-initHpMpVisualization();
 
 updateState();
 updateUI();

@@ -10,8 +10,22 @@ Layout rules for `index.html` / `src/main.js`.
   stat row must also be listed in `GROUPS`**, or it stays outside the groups and is never hidden.
 - **Decimals:** Combat Stats shows at most 2, as the game does. Display only: the kernel gets the inputs, not
   these numbers, and calculates unrounded.
+- **Regen per tick** under the HP and MP regen rates (always its own line, so rows keep their height) counts the equipped drinks, like the Recovery Stats dialog; the
+  rates, like the rest of Combat Stats, don't. The full breakdown stays in the dialog: inline it is too long.
+- **Level hints** (`#levelHint_stamina`, `#levelHint_intelligence`): one short line with the levels to the next point
+  per regen tick; XP in the tooltip. Keep it to one line and these two skills: the column is narrow, and the DPS
+  gain of Attack and the main skill belongs side by side in the Level Plan.
 - **Overall Resistance** = (armor + average of water, nature and fire resistance) / 2, as the kernel's
   `overall_resistance`.
+- **Level Plan** (`src/levelPlan.js`, `#levelPlanModal`): for the player on screen, the next 10 levels with the most
+  party DPS per XP, and how far Stamina and Intelligence are from one more point per regen tick. It **never runs a
+  simulation**: gains are estimated from the stats (a simulation's noise is larger than one level). Fight, party, DPS
+  shares and XP/h come from the result on screen; without one, from the simulation dialog, with XP/h typed in.
+  Ranked by the party's DPS because Attack, Melee, Ranged and Magic also scale the aura a player casts; under the party gain
+  a small line splits it into the player's own part and what teammates get from the aura. Drinks,
+  auras, Mayhem and Pierce count; other buffs cast during the fight and Fury stacks don't. Hours share the XP out as
+  the kernel does (30% weapon's primary skill, 70% charm), with an expert +3 charm of the trained skill. XP counts
+  from the start of a level: an export has no partial XP. `levelExperienceTable.json` comes from the game data like the other data files.
 - **Results summary** (`src/resultSummary.js`): the shown player's headline numbers. All per hour, while the
   drop list and No RNG Profit below it are for the whole run. Key fragments and profit are left out when
   there are no drops (dungeons).
@@ -24,9 +38,18 @@ Layout rules for `index.html` / `src/main.js`.
   deaths color their tile (orange, red from 1/h).
 - **No prices, no profit:** until prices are loaded every item counts as -1, so profit shows "—".
   "Get prices" redraws the results on screen.
+- **Button places:** each button sits by what it acts on. Top bar after the player tabs: Import/Export, Equipment
+  Sets, Share. Top right corner: patch notes, dark mode, language, plugin (least used furthest from the corner). Under the skill levels: Level Plan. Top of Combat Stats: Recovery Stats (the
+  shown player). Results header: All Zones Data, Wipe Events (dungeon results
+  only; greyed out as "No Wipes" without a wipe), Save. Price Settings: Get and Edit Prices.
 - **Buttons:** Start Simulation is the only solid blue button outside the dialogs; the rest are
-  `btn-outline-secondary`. Start stays under the talismans, near the middle of the page: its dialog opens
-  in the middle, so a button at the top means a long mouse trip (tried and reverted).
+  `btn-outline-secondary`. Start, Stop and the progress bar float over the left
+  column (`#simControls`, sticky), so they are in reach at any scroll position. They sit at the bottom of the window,
+  not at the top: the start dialog opens in the middle, a long mouse trip from the top (tried and reverted).
+- **Quick select buttons** (`src/quickSelect.js`) in the start dialog are filled in when they match what will run: a
+  zone or a dungeon, never both, and neither while an all-zones or labyrinth mode is on; plus the tier and duration.
+- **Combat scrolls** in Select Players: the tick beside the heading sets every listed player, half ticked while only
+  some have them.
 - **Progress bar:** opening the start dialog empties it, and so does starting a run. A single run shows the elapsed
   time on an empty bar until it is done; only runs that report progress (all zones) fill gradually.
 - **Saved sims** (`src/savedSims.js`, "Saved sims" region of `main.js`): Save keeps the shown result with the
@@ -76,4 +99,5 @@ Layout rules for `index.html` / `src/main.js`.
   texts are in `locales/<lng>/common.json`; add those to both languages by hand, since Chinese has no English
   fallback (it would download both). `js/i18nInit.js` loads one language and fetches the other on switching.
 - **Userscripts read this page.** ICTime needs `#noRngDrops`, the `common:dropDetails` heading and the zh
-  section titles; the loadout plugin puts its party banner after the row holding `#darkModeToggle`.
+  section titles; the loadout plugin puts its party banner after the row holding `#darkModeToggle`
+  (a hidden checkbox under the talismans, outside the floating controls; the button at the top right clicks it). Moving it moves the banner.

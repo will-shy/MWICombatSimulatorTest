@@ -80,12 +80,15 @@
         switcherContainer.style.cssText = 'position: fixed; top: 10px; right: 10px; z-index: 1000; text-align: right;';
 
         const buttons = { en: document.createElement('button'), zh: document.createElement('button') };
-        buttons.en.textContent = 'English';
+        buttons.en.textContent = 'EN';
+        buttons.en.title = 'English';
         buttons.zh.textContent = '中文';
 
         const showCurrent = () => {
             for (const [lng, button] of Object.entries(buttons)) {
-                button.className = 'btn btn-sm ' + (i18next.language === lng ? 'btn-primary' : 'btn-outline-primary');
+                const current = i18next.language === lng;
+                button.className = 'btn btn-sm ' + (current ? 'btn-primary' : 'btn-outline-primary');
+                button.setAttribute('aria-pressed', String(current));
             }
         };
         showCurrent();
@@ -131,7 +134,20 @@
         pluginLink.setAttribute('data-i18n', 'common:pluginDownload');
         pluginLink.textContent = i18next.t('common:pluginDownload', { defaultValue: 'Download plugin' });
 
-        switcherContainer.append(buttons.en, ' ', buttons.zh, ' ', pluginLink, failed);
+        // A page's own settings (index.html) share the corner.
+        const pageTools = document.getElementById('pageTools');
+        if (pageTools) {
+            pageTools.hidden = false;
+            switcherContainer.append(pageTools, ' ');
+        }
+        // One joined control, since it is one setting with two states.
+        const languageSwitch = document.createElement('span');
+        languageSwitch.className = 'btn-group';
+        languageSwitch.setAttribute('role', 'group');
+        languageSwitch.setAttribute('aria-label', 'Language / 语言');
+        languageSwitch.append(buttons.en, buttons.zh);
+
+        switcherContainer.append(languageSwitch, ' ', pluginLink, failed);
         document.body.appendChild(switcherContainer);
     }
 })();

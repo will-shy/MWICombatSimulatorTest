@@ -1,6 +1,7 @@
 // One-click buttons in the Simulation Settings dialog: zones, dungeons, difficulty, duration and
 // "select all players". Zones and dungeons come from the game data, so new ones get a button on
 // their own; a zone without a short label in the locale files shows its full name instead.
+// The buttons that match what will be simulated are filled in.
 
 import actionDetailMap from "./combatsimulator/data/actionDetailMap.json";
 
@@ -9,6 +10,7 @@ const DURATION_PRESETS = [12, 24, 50, 100];
 const MAX_HOURS = 2500;
 
 const relabelers = [];
+const highlighters = [];
 
 function combatActions() {
     return Object.values(actionDetailMap)
@@ -57,8 +59,26 @@ function setValue(element, value) {
 }
 
 // Modes that win over a plain zone or dungeon when the sim starts; picking one by button clears them.
+const OVERRIDING_MODES = ["simAllZoneToggle", "simAllSoloToggle", "simLabyrinthToggle", "simAllLabyrinthsToggle"];
+
+function isChecked(id) {
+    return document.getElementById(id).checked;
+}
+
+function highlightWhen(button, isSelected) {
+    highlighters.push(() => {
+        const selected = isSelected();
+        button.classList.toggle("active", selected);
+        button.setAttribute("aria-pressed", String(selected));
+    });
+}
+
+function highlight() {
+    highlighters.forEach((fn) => fn());
+}
+
 function clearOverridingModes() {
-    for (const id of ["simAllZoneToggle", "simAllSoloToggle", "simLabyrinthToggle", "simAllLabyrinthsToggle"]) {
+    for (const id of OVERRIDING_MODES) {
         setChecked(document.getElementById(id), false);
     }
 }
@@ -77,6 +97,8 @@ function initZoneButtons() {
             button.textContent = i18next.t("common:quickSelect.zoneShort." + slug, { defaultValue: fullName(zone) });
             button.title = fullName(zone);
         });
+        highlightWhen(button, () => zoneSelect.value === zone.hrid
+            && !isChecked("simDungeonToggle") && !OVERRIDING_MODES.some(isChecked));
         row.appendChild(button);
     }
     zoneSelect.insertAdjacentElement("afterend", row);
@@ -93,6 +115,8 @@ function initDungeonButtons() {
         });
         button.textContent = "D" + (index + 1);
         relabelers.push(() => { button.title = fullName(dungeon); });
+        highlightWhen(button, () => dungeonSelect.value === dungeon.hrid
+            && isChecked("simDungeonToggle") && !OVERRIDING_MODES.some(isChecked));
         row.appendChild(button);
     });
     dungeonSelect.insertAdjacentElement("afterend", row);
@@ -104,6 +128,7 @@ function initDifficultyButtons() {
     const buttons = Array.from(difficultySelect.options, (option) => {
         const button = makeButton(() => setValue(difficultySelect, option.value));
         button.textContent = option.textContent.trim();
+        highlightWhen(button, () => difficultySelect.value === option.value);
         row.appendChild(button);
         return button;
     });
@@ -128,6 +153,7 @@ function initDurationButtons() {
     for (const hours of DURATION_PRESETS) {
         const button = makeButton(() => setHours(hours));
         button.textContent = String(hours);
+        highlightWhen(button, () => Number(input.value) === hours);
         row.appendChild(button);
     }
     input.closest(".input-group").insertAdjacentElement("afterend", row);
@@ -164,6 +190,13 @@ export function initQuickSelect() {
     initDurationButtons();
     initSelectAllPlayers();
     relabel();
+    // Imports and saved sims set the fields without events, so also refresh whenever the dialog opens.
+    // setTimeout: the page's own handlers may still change other fields.
+    const modal = document.getElementById("startSimulationModal");
+    for (const event of ["show.bs.modal", "change", "input"]) {
+        modal.addEventListener(event, () => setTimeout(highlight));
+    }
+    highlight();
     // Translations load after this runs, and the language can be switched later.
     for (const event of ["initialized", "loaded", "languageChanged"]) {
         i18next.on(event, relabel);

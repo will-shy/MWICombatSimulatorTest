@@ -11,7 +11,6 @@
 //   - Each job is seeded. Pass `seed` on the message to reproduce a run; otherwise a random seed is
 //     drawn and returned on the result as `simResult.seed`.
 //   - Progress is reported once, at the end: a job runs to completion inside the kernel (and is fast).
-// The HP/MP time series (`extra.enableHpMpVisualization`, `simResult.timeSeriesData`) is not produced.
 
 import init, { CombatKernel } from "./wasm/mwi_wasm.js";
 
@@ -88,7 +87,6 @@ onmessage = async function (event) {
                     difficultyTier: data.zone?.difficultyTier,
                     labyrinth: data.labyrinth?.labyrinthHrid,
                     roomLevel: data.labyrinth?.roomLevel,
-                    timeSeriesData: null,
                 });
                 this.postMessage({ type: "simulation_result", simResult });
                 break;
